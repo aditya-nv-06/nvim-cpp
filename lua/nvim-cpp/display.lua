@@ -1,0 +1,133 @@
+local M = {}
+
+local function show(title, lines, filetype)
+  vim.cmd("botright 12new")
+  vim.bo.buftype = "nofile"
+  vim.bo.bufhidden = "wipe"
+  vim.bo.swapfile = false
+  vim.api.nvim_buf_set_name(0, "C++ " .. title .. " " .. vim.api.nvim_get_current_buf())
+  vim.api.nvim_buf_set_lines(0, 0, -1, false, lines)
+  vim.bo.filetype = filetype or "text"
+  vim.bo.modifiable = false
+end
+
+local function append_text(lines, value)
+  value = value == "" and "<empty>" or value
+  vim.list_extend(lines, vim.split(value, "\n", { plain = true }))
+end
+
+local function normalize(output)
+  output = output:gsub("\r\n", "\n"):gsub("\r", "\n")
+  local lines = vim.split(output, "\n", { plain = true })
+  for index, line in ipairs(lines) do
+    lines[index] = line:gsub("[ \t]+$", "")
+  end
+  while #lines > 0 and lines[#lines] == "" do
+    table.remove(lines)
+  end
+  return table.concat(lines, "\n")
+end
+
+function M.interactive(binary, cwd)
+  vim.cmd("botright 12new")
+  vim.bo.bufhidden = "wipe"
+  local job = vim.fn.termopen({ binary }, {
+    cwd = cwd,
+    on_exit = function()
+      vim.schedule(function()
+        vim.fn.delete(binary)
+      end)
+    end,
+  })
+  if job <= 0 then
+    vim.fn.delete(binary)
+    vim.notify("Could not start the program", vim.log.levels.ERROR, { title = "C++ practice" })
+    return
+  end
+  vim.cmd("startinsert")
+end
+
+function M.output(stdout, stderr, code)
+  local lines = { "Exit code: " .. code, "", "Output:" }
+  append_text(lines, stdout or "")
+  if stderr and stderr ~= "" then
+    vim.list_extend(lines, { "", "stderr:" })
+    append_text(lines, stderr)
+  end
+  show("run output", lines)
+end
+
+function M.compare(expected, actual, stderr, code)
+  if code ~= 0 then
+    return {
+      total = 1,
+      passed = 0,
+      failures = { {
+        details = {
+          expected = expected,
+          error = "Program exited with code " .. code,
+          actual = actual or "",
+          stderr = stderr or "",
+        },
+      } },
+    }
+  end
+
+  local actual_output = actual or ""
+  if normalize(actual_output) == normalize(expected) then
+    return { total = 1, passed = 1, failures = {} }
+  end
+  return {
+    total = 1,
+    passed = 0,
+    failures = { { details = { expected = expected, actual = actual_output } } },
+  }
+end
+
+local function fill_buffer(bufnr, name, lines)
+  vim.bo[bufnr].modifiable = true
+  vim.api.nvim_buf_set_name(bufnr, name .. " " .. bufnr)
+  vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, lines)
+  vim.bo[bufnr].buftype = "nofile"
+  vim.bo[bufnr].bufhidden = "wipe"
+  vim.bo[bufnr].swapfile = false
+  vim.bo[bufnr].filetype = "diff"
+  vim.bo[bufnr].modifiable = false
+end
+
+local function show_comparison(passed, total, failures)
+  local summary = string.format("Test cases: %d | Passed: %d | Failed: %d", total, passed, total - passed)
+  local lines = { summary, "" }
+  if #failures == 0 then
+    table.insert(lines, "All test cases passed.")
+  end
+  for _, failure in ipairs(failures) do
+    local detail = failure.details
+    vim.list_extend(lines, { "Test case: " .. failure.name, string.rep("-", 36), "Expected:" })
+    append_text(lines, detail.expected or "<missing expected output>")
+    table.insert(lines, "")
+    if detail.error then
+      table.insert(lines, detail.error)
+      vim.list_extend(lines, { "", "stdout:" })
+      append_text(lines, detail.actual)
+      vim.list_extend(lines, { "", "stderr:" })
+      append_text(lines, detail.stderr)
+    else
+      table.insert(lines, "Actual:")
+      append_text(lines, detail.actual or "<missing actual output>")
+    end
+    table.insert(lines, "")
+  end
+
+  vim.cmd("botright 16new")
+  fill_buffer(vim.api.nvim_get_current_buf(), "C++ test results", lines)
+end
+
+function M.test_summary(passed, total, failures)
+  local failed = total - passed
+  local level = failed == 0 and vim.log.levels.INFO or vim.log.levels.ERROR
+  vim.notify(string.format("Tests: %d/%d passed, %d failed", passed, total, failed), level, { title = "C++ practice" })
+  show_comparison(passed, total, failures)
+end
+
+return M

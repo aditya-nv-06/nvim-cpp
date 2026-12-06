@@ -1,0 +1,178 @@
+# nvim-cpp
+
+`nvim-cpp` is a Neovim distribution and plugin-manager independent C++ practice
+plugin. It packages the runner, sample checker, and practice timer as a regular
+Lua module with no NvChad, lazy.nvim, or third-party Lua dependencies.
+
+## Requirements
+
+- Neovim 0.10 or newer (`vim.system` is used to run compiled programs)
+- `g++` or `clang++` on `$PATH`
+
+Run `:checkhealth nvim-cpp` to check the Neovim version and compiler setup.
+
+## Install
+
+Install `aditya-nv-06/nvim-cpp` with your plugin manager, or copy this directory
+into your Neovim config as `~/.config/nvim/nvim-cpp`.
+
+### lazy.nvim (including NvChad)
+
+Create `lua/plugins/nvim-cpp.lua` in your Neovim config and add this spec. NvChad
+users can use the same `lua/plugins/` location:
+
+```lua
+return {
+  {
+    "your-name/nvim-cpp",
+    name = "nvim-cpp",
+    ft = { "cpp" },
+    opts = {},
+    config = function(_, opts)
+      require("nvim-cpp").setup(opts)
+    end,
+  },
+}
+```
+
+The same spec is in [`examples/lazy.nvim.lua`](examples/lazy.nvim.lua).
+
+For a local copy at `~/.config/nvim/nvim-cpp`, replace the repository string
+with `dir = vim.fn.stdpath("config") .. "/nvim-cpp"`. If another plugin uses
+`require("nvim-cpp").statusline()` during startup, set `lazy = false` so the
+module is available before the statusline is configured; your current config
+uses this eager loading option.
+
+### packer.nvim
+
+```lua
+use {
+  "aditya-nv-06/nvim-cpp",
+  ft = "cpp",
+  config = function()
+    require("nvim-cpp").setup()
+  end,
+}
+```
+
+### vim-plug
+
+```vim
+Plug 'aditya-nv-06/nvim-cpp'
+```
+
+Then configure it in `init.lua`:
+
+```lua
+require("nvim-cpp").setup()
+```
+
+### Native packages or other managers
+
+Install the directory on Neovim's `runtimepath` (for example, under
+`pack/plugins/start/nvim-cpp`), then call `require("nvim-cpp").setup()` from
+your `init.lua`. The same module setup works in NvChad, LazyVim, AstroNvim,
+kickstart.nvim, and other configs; use the plugin manager's usual Lua plugin
+spec and call `setup()` from its config hook.
+
+## Features
+
+The defaults enable the runner only for C++ files under a directory whose name
+starts with `dsa` (case-insensitive). Mappings are buffer-local:
+
+| Mapping / command | Action |
+| --- | --- |
+| `<leader>rr` / `:NvimCppRun` | Compile and run; use nearby `input.txt` if present, otherwise open an interactive terminal |
+| `<leader>rt` / `:NvimCppTest` | Run sample tests and compare output |
+| `<leader>cpw` / `:NvimCppStopwatch` | Toggle stopwatch |
+| `<leader>cpt` / `:NvimCppTimer` | Start countdown in minutes |
+| `<leader>cpr` / `:NvimCppResetTimer` | Reset countdown |
+
+The shorter `:CPRun`, `:CPTest`, `:CPStopwatch`, `:CPTimer`, and
+`:CPResetTimer` names remain available as aliases. The `NvimCpp` names avoid
+conflicts with commands from other plugins.
+
+The compiler uses C++17, `-O2`, `-pipe`, `-Wall`, and `-Wextra` by default.
+Executables are stored in Neovim's cache directory, not beside source files.
+
+### Sample input and expected output
+
+Put `input.txt` and `output.txt` beside the source file. A simple input file
+with one non-empty line per case is supported. For multi-line inputs, separate
+cases with `---`. For explicit matching, use named sections in both files:
+
+```text
+[test_case1]
+2 3
+[test_case2]
+4 5
+```
+
+```text
+[test_case1]
+5
+[test_case2]
+9
+```
+
+You can share input/output files across source files by adding a section named
+after each source file (such as `[sum.cpp]`) around that file's test cases.
+Alternatively, create `tests/<case-name>/input.txt` and
+`tests/<case-name>/output.txt`; each directory becomes a test group. Comparison
+ignores trailing whitespace and extra blank lines at the end of output.
+
+## Options
+
+```lua
+require("nvim-cpp").setup({
+  dsa_directory_pattern = "^dsa", -- Lua pattern matched against directory names
+  keymaps = true,
+  compiler = nil, -- auto-select g++, then clang++
+  standard = "c++17",
+  optimization = "-O2",
+  extra_flags = { "-pipe", "-Wall", "-Wextra" },
+})
+```
+
+Set `keymaps = false` to keep the commands and disable the default mappings.
+Set `dsa_directory_pattern = false` to enable the runner in every C++ file.
+
+### Statusline integration
+
+The plugin exposes `statusline()` for statusline plugins such as lualine. Load
+the plugin at startup if the statusline evaluates this component immediately:
+
+```lua
+sections = {
+  lualine_x = {
+    function()
+      return require("nvim-cpp").statusline()
+    end,
+  },
+}
+```
+
+If the plugin is lazy-loaded, guard the component until it is available:
+
+```lua
+function()
+  local ok, cp = pcall(require, "nvim-cpp")
+  return ok and cp.statusline() or ""
+end
+```
+
+## License
+
+MIT. See [LICENSE](LICENSE).
+
+Neovim help is available with `:help nvim-cpp` after adding the plugin to your
+'runtimepath'.
+
+## Project files
+
+- `lua/nvim-cpp/`: plugin implementation and health check
+- `doc/nvim-cpp.txt`: Neovim help documentation
+- `examples/`: plugin manager setup examples
+- `CONTRIBUTING.md`: contribution and style guidance
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) before opening a contribution.

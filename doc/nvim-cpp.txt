@@ -1,0 +1,128 @@
+*nvim-cpp.txt*  C++ competitive programming tools for Neovim
+
+==============================================================================
+INTRODUCTION                                                   *nvim-cpp*
+
+nvim-cpp provides a C++ compile/run workflow, sample checker, stopwatch, and
+countdown timer. It has no plugin dependencies and works with any plugin
+manager that can add a directory to Neovim's 'runtimepath'.
+
+Requires Neovim 0.10 or newer and g++ or clang++ on $PATH.
+
+Call setup from your plugin manager's configuration hook:
+
+    require("nvim-cpp").setup()
+
+The default runner is enabled for C++ buffers under a directory whose name
+starts with "dsa" (case-insensitive).
+
+==============================================================================
+COMMANDS                                                        *nvim-cpp-commands*
+
+:NvimCppRun             Compile and run the current C++ file. Uses nearby
+                        input.txt if present; otherwise opens an interactive
+                        terminal.
+
+:NvimCppTest            Run sample tests and compare program output with
+                        output.txt.
+
+:NvimCppStopwatch       Start or stop the stopwatch.
+
+:NvimCppTimer           Start a countdown timer, prompting for minutes.
+
+:NvimCppResetTimer      Reset the countdown timer to its original duration.
+
+The shorter :CPRun, :CPTest, :CPStopwatch, :CPTimer, and :CPResetTimer names
+remain available as compatibility aliases.
+
+The module also exposes |nvim-cpp.statusline()| for statusline integrations
+such as lualine. See the README for an example.
+
+==============================================================================
+LUA API                                                             *nvim-cpp-api*
+
+require("nvim-cpp").setup(opts)                                *nvim-cpp.setup*
+        Initialize commands and buffer-local mappings. See
+        |nvim-cpp-options| for supported options.
+
+require("nvim-cpp").statusline()                       *nvim-cpp.statusline()*
+        Return the active stopwatch or countdown display, or an empty string
+        when neither timer is active. Useful as a statusline component.
+
+==============================================================================
+DEFAULT MAPPINGS                                                *nvim-cpp-mappings*
+
+These mappings are buffer-local and enabled only for qualifying C++ files.
+
+<leader>rr               Compile and run.
+<leader>rt               Run sample tests.
+<leader>cpw              Toggle the stopwatch.
+<leader>cpt              Start the countdown timer.
+<leader>cpr              Reset the countdown timer.
+
+Set |nvim-cpp-options| keymaps to false to disable these mappings.
+
+==============================================================================
+SAMPLE FILES                                                    *nvim-cpp-samples*
+
+Place input.txt and output.txt beside the source file. A line-oriented input
+file treats each non-empty line as a test case. Separate multi-line cases with
+a line containing --- . To pair cases explicitly, use matching section names:
+
+    [test_case1]
+    2 3
+    [test_case2]
+    4 5
+
+Use the same sections in output.txt for expected outputs. Files can also
+contain source sections such as [solution.cpp], each containing its test cases.
+Alternatively, make tests/<group>/input.txt and output.txt for each test group.
+
+==============================================================================
+OPTIONS                                                         *nvim-cpp-options*
+
+The defaults are equivalent to:
+
+    require("nvim-cpp").setup({
+      dsa_directory_pattern = "^dsa",
+      keymaps = true,
+      compiler = nil,
+      standard = "c++17",
+      optimization = "-O2",
+      extra_flags = { "-pipe", "-Wall", "-Wextra" },
+    })
+
+dsa_directory_pattern                                   *nvim-cpp-directory-pattern*
+        Lua pattern matched against each ancestor directory name, after
+        converting the name to lowercase. Set to false to enable the runner
+        in every C++ file.
+
+keymaps                                                 *nvim-cpp-keymaps-option*
+        Enable the default buffer-local mappings. Default: true.
+
+compiler                                                *nvim-cpp-compiler*
+        Compiler executable. When nil, selects g++ and then clang++. Default:
+        nil.
+
+standard                                                *nvim-cpp-standard*
+        C++ language standard passed to the compiler. Default: "c++17".
+
+optimization                                            *nvim-cpp-optimization*
+        Optimization flag. Default: "-O2".
+
+extra_flags                                             *nvim-cpp-extra-flags*
+        Additional compiler arguments. Default: { "-pipe", "-Wall", "-Wextra" }.
+
+==============================================================================
+COMPILER OUTPUT                                                 *nvim-cpp-output*
+
+Executables are saved under stdpath("cache")/nvim-cpp, not beside source
+files. The compiler runs from the source file's directory.
+
+==============================================================================
+HEALTH CHECK                                                   *nvim-cpp-health*
+
+Run :checkhealth nvim-cpp to check the Neovim version, vim.system support, and
+compiler availability.
+
+ vim:tw=78:ts=8:noet:ft=help:norl:
