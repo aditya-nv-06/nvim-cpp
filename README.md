@@ -115,6 +115,19 @@ cases with `---`. For explicit matching, use named sections in both files:
 9
 ```
 
+```text
+[program.cpp]
+[test_case1]
+5
+[test_case2]
+3
+[progam1.cpp]
+[test_case1]
+5
+[test_case2]
+3
+```
+
 You can share input/output files across source files by adding a section named
 after each source file (such as `[sum.cpp]`) around that file's test cases.
 Alternatively, create `tests/<case-name>/input.txt` and
