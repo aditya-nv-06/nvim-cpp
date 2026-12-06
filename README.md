@@ -24,7 +24,7 @@ users can use the same `lua/plugins/` location:
 ```lua
 return {
   {
-    "your-name/nvim-cpp",
+    "aditya-nv-06/nvim-cpp",
     name = "nvim-cpp",
     ft = { "cpp" },
     opts = {},
