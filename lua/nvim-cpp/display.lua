@@ -96,45 +96,56 @@ local function fill_buffer(bufnr, name, lines)
   vim.bo[bufnr].modifiable = false
 end
 
-local function show_comparison(passed, total, failures, results, source_name)
-  local summary = string.format("Test cases: %d | Passed: %d | Failed: %d", total, passed, total - passed)
-  local lines = { "Source: " .. (source_name or "unknown"), summary, "" }
-  if total > 0 and #failures == 0 then
-    table.insert(lines, "All test cases passed.")
-  end
-  for _, result in ipairs(results or failures) do
-    local detail = result.details or result
-    local status = result.passed and "PASS" or "FAIL"
-    vim.list_extend(lines, { status .. " | Test case: " .. (result.name or "unknown"), string.rep("-", 36), "Expected:" })
-    append_text(lines, detail.expected or "<missing expected output>")
-    table.insert(lines, "")
-    if detail.error then
-      table.insert(lines, detail.error)
-    end
-    table.insert(lines, "Actual:")
-    append_text(lines, detail.actual or "<missing actual output>")
-    if detail.stderr and detail.stderr ~= "" then
-      vim.list_extend(lines, { "", "stderr:" })
-      append_text(lines, detail.stderr)
-    end
-    table.insert(lines, "")
-  end
-
-  local name = "C++ test results"
+local function show_result_buffer(name, lines)
   local bufnr = vim.fn.bufnr(name)
-  if bufnr == -1 or not vim.api.nvim_buf_is_valid(bufnr) then
-    vim.cmd("botright 16new")
-    bufnr = vim.api.nvim_get_current_buf()
-  else
+  if bufnr ~= -1 and vim.api.nvim_buf_is_valid(bufnr) then
     local window = vim.fn.bufwinid(bufnr)
     if window ~= -1 then
       vim.api.nvim_set_current_win(window)
     else
-      vim.cmd("botright 16split")
+      vim.cmd("vsplit")
       vim.api.nvim_win_set_buf(0, bufnr)
     end
+  else
+    if vim.fn.bufnr("C++ expected output") == -1 and vim.fn.bufnr("C++ actual output") == -1 then
+      vim.cmd("botright 16new")
+    else
+      vim.cmd("vsplit")
+    end
+    bufnr = vim.api.nvim_get_current_buf()
   end
   fill_buffer(bufnr, name, lines)
+end
+
+local function show_comparison(passed, total, failures, results, source_name)
+  local summary = string.format("Test cases: %d | Passed: %d | Failed: %d", total, passed, total - passed)
+  local expected_lines = { "Source: " .. (source_name or "unknown"), summary, "Expected output", "" }
+  local actual_lines = { "Source: " .. (source_name or "unknown"), summary, "Actual output (program stdout)", "" }
+  if total > 0 and #failures == 0 then
+    table.insert(expected_lines, "All test cases passed.")
+    table.insert(actual_lines, "All test cases passed.")
+  end
+  for _, result in ipairs(results or failures) do
+    local detail = result.details or result
+    local status = result.passed and "PASS" or "FAIL"
+    local heading = status .. " | Test case: " .. (result.name or "unknown")
+    vim.list_extend(expected_lines, { heading, string.rep("-", 36) })
+    vim.list_extend(actual_lines, { heading, string.rep("-", 36) })
+    append_text(expected_lines, detail.expected or "<missing expected output>")
+    if detail.error then
+      table.insert(actual_lines, detail.error)
+    end
+    append_text(actual_lines, detail.actual or "<missing actual output>")
+    if detail.stderr and detail.stderr ~= "" then
+      vim.list_extend(actual_lines, { "", "stderr:" })
+      append_text(actual_lines, detail.stderr)
+    end
+    table.insert(expected_lines, "")
+    table.insert(actual_lines, "")
+  end
+
+  show_result_buffer("C++ expected output", expected_lines)
+  show_result_buffer("C++ actual output", actual_lines)
 end
 
 function M.test_summary(passed, total, failures, results, source_name)
