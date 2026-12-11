@@ -94,6 +94,17 @@ local function fill_buffer(bufnr, name, lines)
   vim.bo[bufnr].swapfile = false
   vim.bo[bufnr].filetype = "diff"
   vim.bo[bufnr].modifiable = false
+  vim.keymap.set("n", "q", function()
+    for _, result_name in ipairs({ "C++ expected output", "C++ actual output" }) do
+      local result_buf = vim.fn.bufnr(result_name)
+      if result_buf ~= -1 and vim.api.nvim_buf_is_valid(result_buf) then
+        local window = vim.fn.bufwinid(result_buf)
+        if window ~= -1 and vim.api.nvim_win_is_valid(window) then
+          pcall(vim.api.nvim_win_close, window, false)
+        end
+      end
+    end
+  end, { buffer = bufnr, silent = true, desc = "Close C++ test results" })
 end
 
 local function show_result_buffer(name, lines)
