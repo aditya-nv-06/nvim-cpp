@@ -96,26 +96,26 @@ local function fill_buffer(bufnr, name, lines)
   vim.bo[bufnr].modifiable = false
 end
 
-local function show_comparison(passed, total, failures)
+local function show_comparison(passed, total, failures, results)
   local summary = string.format("Test cases: %d | Passed: %d | Failed: %d", total, passed, total - passed)
   local lines = { summary, "" }
-  if #failures == 0 then
+  if total > 0 and #failures == 0 then
     table.insert(lines, "All test cases passed.")
   end
-  for _, failure in ipairs(failures) do
-    local detail = failure.details
-    vim.list_extend(lines, { "Test case: " .. (failure.name or "unknown"), string.rep("-", 36), "Expected:" })
+  for _, result in ipairs(results or failures) do
+    local detail = result.details or result
+    local status = result.passed and "PASS" or "FAIL"
+    vim.list_extend(lines, { status .. " | Test case: " .. (result.name or "unknown"), string.rep("-", 36), "Expected:" })
     append_text(lines, detail.expected or "<missing expected output>")
     table.insert(lines, "")
     if detail.error then
       table.insert(lines, detail.error)
-      vim.list_extend(lines, { "", "stdout:" })
-      append_text(lines, detail.actual)
+    end
+    table.insert(lines, "Actual:")
+    append_text(lines, detail.actual or "<missing actual output>")
+    if detail.stderr and detail.stderr ~= "" then
       vim.list_extend(lines, { "", "stderr:" })
       append_text(lines, detail.stderr)
-    else
-      table.insert(lines, "Actual:")
-      append_text(lines, detail.actual or "<missing actual output>")
     end
     table.insert(lines, "")
   end
@@ -137,11 +137,11 @@ local function show_comparison(passed, total, failures)
   fill_buffer(bufnr, name, lines)
 end
 
-function M.test_summary(passed, total, failures)
+function M.test_summary(passed, total, failures, results)
   local failed = total - passed
   local level = failed == 0 and vim.log.levels.INFO or vim.log.levels.ERROR
   vim.notify(string.format("Tests: %d/%d passed, %d failed", passed, total, failed), level, { title = "C++ practice" })
-  show_comparison(passed, total, failures)
+  show_comparison(passed, total, failures, results)
 end
 
 return M

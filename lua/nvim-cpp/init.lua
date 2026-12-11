@@ -401,18 +401,25 @@ function M.test()
   end
 
   compiler.build(source, function(binary, cwd)
-    local passed, total, failures, index = 0, 0, {}, 1
+    local passed, total, failures, results, index = 0, 0, {}, {}, 1
     local function run_next()
       local test_case = tests[index]
       if not test_case then
         vim.fn.delete(binary)
-        display.test_summary(passed, total, failures)
+        display.test_summary(passed, total, failures, results)
         return
       end
       index = index + 1
 
       if test_case.error then
         total = total + 1
+        table.insert(results, {
+          name = test_case.name,
+          expected = test_case.expected or "<missing expected output>",
+          actual = "<not run>",
+          error = test_case.error,
+          passed = false,
+        })
         table.insert(failures, {
           name = test_case.name,
           details = {
@@ -430,6 +437,15 @@ function M.test()
           local comparison = display.compare(test_case.expected, result.stdout or "", result.stderr, result.code)
           passed = passed + comparison.passed
           total = total + comparison.total
+          local runtime_error = comparison.failures[1] and comparison.failures[1].details.error
+          table.insert(results, {
+            name = test_case.name,
+            expected = test_case.expected,
+            actual = result.stdout or "",
+            stderr = result.stderr or "",
+            error = runtime_error,
+            passed = comparison.passed == 1,
+          })
           for _, failure in ipairs(comparison.failures) do
             table.insert(failures, {
               name = test_case.name,
