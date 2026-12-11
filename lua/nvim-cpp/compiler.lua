@@ -32,7 +32,7 @@ function M.build(source, callback)
   vim.system(command, { text = true, cwd = vim.fn.fnamemodify(source, ":h") }, function(result)
     vim.schedule(function()
       if result.code ~= 0 then
-        vim.notify(result.stderr ~= "" and result.stderr or "Compilation failed", vim.log.levels.ERROR, { title = "C++ practice" })
+        require("nvim-cpp.display").compiler_error(source, compiler, result)
         return
       end
       callback(binary, vim.fn.fnamemodify(source, ":h"))
