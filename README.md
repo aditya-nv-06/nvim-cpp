@@ -97,9 +97,9 @@ Executables are stored in Neovim's cache directory, not beside source files.
 
 ### Sample input and expected output
 
-Put `input.txt` and `output.txt` beside the source file. A simple input file
-with one non-empty line per case is supported. For multi-line inputs, separate
-cases with `---`. For explicit matching, use named sections in both files:
+Put `input.txt` and `output.txt` beside the source file. By default, all of
+`input.txt` is sent to the program as one test case, including multi-line input.
+To run multiple cases, use named sections in both files:
 
 ```text
 [test_case1]

@@ -229,10 +229,9 @@ local function split_input_cases(input)
       table.insert(cases, { name = "test_case" .. (#cases + 1), input = table.concat(current, "\n") })
     end
   else
-    for _, line in ipairs(lines) do
-      if line:match("%S") then
-        table.insert(cases, { name = "test_case" .. (#cases + 1), input = line })
-      end
+    local input = table.concat(lines, "\n")
+    if input:match("%S") then
+      cases[1] = { name = "test_case1", input = input }
     end
   end
   if #cases == 0 then
