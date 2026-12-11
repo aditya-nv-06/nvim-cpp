@@ -111,17 +111,17 @@ function M.compare(expected, actual, stderr, code)
   }
 end
 
-local function fill_buffer(bufnr, name, lines)
+local function fill_buffer(bufnr, name, lines, filetype)
   vim.bo[bufnr].modifiable = true
   vim.api.nvim_buf_set_name(bufnr, name)
   vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, lines)
   vim.bo[bufnr].buftype = "nofile"
   vim.bo[bufnr].bufhidden = "delete"
   vim.bo[bufnr].swapfile = false
-  vim.bo[bufnr].filetype = "diff"
+  vim.bo[bufnr].filetype = filetype or "text"
   vim.bo[bufnr].modifiable = false
   vim.keymap.set("n", "q", function()
-    for _, result_name in ipairs({ "C++ expected output", "C++ actual output" }) do
+    for _, result_name in ipairs({ "C++ expected output", "C++ program output" }) do
       local result_buf = vim.fn.bufnr(result_name)
       if result_buf ~= -1 and vim.api.nvim_buf_is_valid(result_buf) then
         local window = vim.fn.bufwinid(result_buf)
@@ -136,7 +136,7 @@ local function fill_buffer(bufnr, name, lines)
 end
 
 local function close_result_views()
-  for _, name in ipairs({ "C++ expected output", "C++ actual output" }) do
+  for _, name in ipairs({ "C++ expected output", "C++ program output" }) do
     local bufnr = vim.fn.bufnr(name)
     if bufnr ~= -1 and vim.api.nvim_buf_is_valid(bufnr) then
       local window = vim.fn.bufwinid(bufnr)
@@ -153,10 +153,14 @@ local function show_comparison(passed, total, failures, results, source_name)
   local summary = string.format("Test cases: %d | Passed: %d | Failed: %d", total, passed, total - passed)
   local expected_lines = {
     string.format("%s | %s", source_name or "unknown", summary),
-    "Expected output",
+    "EXPECTED OUTPUT (output.txt)",
     "",
   }
-  local actual_lines = { "Actual output (program stdout)", "" }
+  local actual_lines = {
+    string.format("%s | %s", source_name or "unknown", summary),
+    "PROGRAM OUTPUT (stdout)",
+    "",
+  }
   if total > 0 and #failures == 0 then
     table.insert(expected_lines, "All test cases passed.")
     table.insert(actual_lines, "All test cases passed.")
@@ -188,7 +192,7 @@ local function show_comparison(passed, total, failures, results, source_name)
 
   vim.cmd("vsplit")
   local actual_buf = vim.api.nvim_get_current_buf()
-  fill_buffer(actual_buf, "C++ actual output", actual_lines)
+  fill_buffer(actual_buf, "C++ program output", actual_lines)
 end
 
 function M.test_summary(passed, total, failures, results, source_name)
