@@ -12,6 +12,7 @@ local function show(title, lines, filetype)
 end
 
 local function append_text(lines, value)
+  value = value == nil and "" or value
   value = value == "" and "<empty>" or value
   vim.list_extend(lines, vim.split(value, "\n", { plain = true }))
 end
@@ -86,7 +87,7 @@ end
 
 local function fill_buffer(bufnr, name, lines)
   vim.bo[bufnr].modifiable = true
-  vim.api.nvim_buf_set_name(bufnr, name .. " " .. bufnr)
+  vim.api.nvim_buf_set_name(bufnr, name)
   vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, lines)
   vim.bo[bufnr].buftype = "nofile"
   vim.bo[bufnr].bufhidden = "wipe"
@@ -103,7 +104,7 @@ local function show_comparison(passed, total, failures)
   end
   for _, failure in ipairs(failures) do
     local detail = failure.details
-    vim.list_extend(lines, { "Test case: " .. failure.name, string.rep("-", 36), "Expected:" })
+    vim.list_extend(lines, { "Test case: " .. (failure.name or "unknown"), string.rep("-", 36), "Expected:" })
     append_text(lines, detail.expected or "<missing expected output>")
     table.insert(lines, "")
     if detail.error then
@@ -119,8 +120,21 @@ local function show_comparison(passed, total, failures)
     table.insert(lines, "")
   end
 
-  vim.cmd("botright 16new")
-  fill_buffer(vim.api.nvim_get_current_buf(), "C++ test results", lines)
+  local name = "C++ test results"
+  local bufnr = vim.fn.bufnr(name)
+  if bufnr == -1 or not vim.api.nvim_buf_is_valid(bufnr) then
+    vim.cmd("botright 16new")
+    bufnr = vim.api.nvim_get_current_buf()
+  else
+    local window = vim.fn.bufwinid(bufnr)
+    if window ~= -1 then
+      vim.api.nvim_set_current_win(window)
+    else
+      vim.cmd("botright 16split")
+      vim.api.nvim_win_set_buf(0, bufnr)
+    end
+  end
+  fill_buffer(bufnr, name, lines)
 end
 
 function M.test_summary(passed, total, failures)
