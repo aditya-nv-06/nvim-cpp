@@ -65,9 +65,8 @@ Set |nvim-cpp-options| keymaps to false to disable these mappings.
 ==============================================================================
 SAMPLE FILES                                                    *nvim-cpp-samples*
 
-Place input.txt and output.txt beside the source file. A line-oriented input
-file treats each non-empty line as a test case. Separate multi-line cases with
-a line containing --- . To pair cases explicitly, use matching section names:
+Place input.txt and output.txt beside the source file. By default, all
+contents of input.txt form one test case, including multi-line input. To run multiple cases, use matching named sections in both files:
 
     [test_case1]
     2 3
@@ -117,7 +116,8 @@ extra_flags                                             *nvim-cpp-extra-flags*
 COMPILER OUTPUT                                                 *nvim-cpp-output*
 
 Executables are saved under stdpath("cache")/nvim-cpp, not beside source
-files. The compiler runs from the source file's directory.
+files. Unchanged source and compiler settings reuse the cached executable.
+The compiler runs from the source file's directory.
 
 ==============================================================================
 HEALTH CHECK                                                   *nvim-cpp-health*

@@ -94,6 +94,8 @@ conflicts with commands from other plugins.
 
 The compiler uses C++17, `-O2`, `-pipe`, `-Wall`, and `-Wextra` by default.
 Executables are stored in Neovim's cache directory, not beside source files.
+Unchanged source files are reused from the build cache, so repeated runs skip
+compilation; edits or compiler setting changes trigger a fresh build.
 
 ### Sample input and expected output
 
