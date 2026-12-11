@@ -90,15 +90,15 @@ local function fill_buffer(bufnr, name, lines)
   vim.api.nvim_buf_set_name(bufnr, name)
   vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, lines)
   vim.bo[bufnr].buftype = "nofile"
-  vim.bo[bufnr].bufhidden = "wipe"
+  vim.bo[bufnr].bufhidden = "delete"
   vim.bo[bufnr].swapfile = false
   vim.bo[bufnr].filetype = "diff"
   vim.bo[bufnr].modifiable = false
 end
 
-local function show_comparison(passed, total, failures, results)
+local function show_comparison(passed, total, failures, results, source_name)
   local summary = string.format("Test cases: %d | Passed: %d | Failed: %d", total, passed, total - passed)
-  local lines = { summary, "" }
+  local lines = { "Source: " .. (source_name or "unknown"), summary, "" }
   if total > 0 and #failures == 0 then
     table.insert(lines, "All test cases passed.")
   end
@@ -137,11 +137,11 @@ local function show_comparison(passed, total, failures, results)
   fill_buffer(bufnr, name, lines)
 end
 
-function M.test_summary(passed, total, failures, results)
+function M.test_summary(passed, total, failures, results, source_name)
   local failed = total - passed
   local level = failed == 0 and vim.log.levels.INFO or vim.log.levels.ERROR
   vim.notify(string.format("Tests: %d/%d passed, %d failed", passed, total, failed), level, { title = "C++ practice" })
-  show_comparison(passed, total, failures, results)
+  show_comparison(passed, total, failures, results, source_name)
 end
 
 return M

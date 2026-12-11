@@ -406,7 +406,7 @@ function M.test()
       local test_case = tests[index]
       if not test_case then
         vim.fn.delete(binary)
-        display.test_summary(passed, total, failures, results)
+        display.test_summary(passed, total, failures, results, source_name)
         return
       end
       index = index + 1
