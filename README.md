@@ -82,20 +82,28 @@ starts with `dsa` (case-insensitive). Mappings are buffer-local:
 
 | Mapping / command | Action |
 | --- | --- |
-| `<leader>rr` / `:NvimCppRun` | Compile and run; use nearby `input.txt` if present, otherwise open an interactive terminal |
+| `<leader>rr` / `:NvimCppRun` | Compile and run; use embedded or nearby input if present, otherwise open an interactive terminal |
 | `<leader>rt` / `:NvimCppTest` | Run sample tests and compare output |
+| `<leader>rc` / `:NvimCppCases` | Create, rename, or delete `tests/<group>` sample groups |
+| `:NvimCppStop` | Stop a running input-based or interactive program |
+| `:NvimCppTemplate` | Choose a configured starter template for the current buffer |
 | `<leader>cpw` / `:NvimCppStopwatch` | Toggle stopwatch |
 | `<leader>cpt` / `:NvimCppTimer` | Start countdown in minutes |
 | `<leader>cpr` / `:NvimCppResetTimer` | Reset countdown |
 
-The shorter `:CPRun`, `:CPTest`, `:CPStopwatch`, `:CPTimer`, and
-`:CPResetTimer` names remain available as aliases. The `NvimCpp` names avoid
+The shorter `:CPRun`, `:CPTest`, `:CPStopwatch`, `:CPTimer`, `:CPResetTimer`,
+and `:CPStop` names remain available as aliases. The `NvimCpp` names avoid
 conflicts with commands from other plugins.
 
 The compiler uses C++17, `-O2`, `-pipe`, `-Wall`, and `-Wextra` by default.
 Executables are stored in Neovim's cache directory, not beside source files.
 Unchanged source files are reused from the build cache, so repeated runs skip
 compilation; edits or compiler setting changes trigger a fresh build.
+Test failures identify the first differing output line. Compiler errors are
+also added to the quickfix list so `:cnext` and `:copen` can navigate them.
+Input-based runs and tests stop after `run_timeout` seconds by default; set it
+to `0` to disable the limit. Interactive terminal runs can be stopped with
+`:NvimCppStop`. Stopping a test also cancels the remaining cases.
 
 ### Sample input and expected output
 
@@ -156,6 +164,10 @@ ignores trailing whitespace and extra blank lines at the end of output.
 require("nvim-cpp").setup({
   dsa_directory_pattern = "^dsa", -- Lua pattern matched against directory names
   keymaps = true,
+  cpp_boilerplate = true,
+  cpp_template_path = nil,
+  cpp_templates = {}, -- e.g. { contest = "~/templates/contest.cpp" }
+  run_timeout = 5, -- seconds; 0 disables timeouts
   compiler = nil, -- auto-select g++, then clang++
   standard = "c++17",
   optimization = "-O2",
@@ -165,6 +177,16 @@ require("nvim-cpp").setup({
 
 Set `keymaps = false` to keep the commands and disable the default mappings.
 Set `dsa_directory_pattern = false` to enable the runner in every C++ file.
+New `.cpp` files created inside a matching DSA directory start with a basic
+`bits/stdc++.h` and `main()` template. Set `cpp_boilerplate = false` to disable
+it, or set `cpp_template_path` to a sample `.cpp` file to use its contents as
+the default template instead. Set `cpp_templates` to a name-to-path table to
+choose among multiple templates when creating a file; `:NvimCppTemplate` lets
+you change the template in the current buffer.
+
+Run `nvim --headless -u NONE -l tests/integration.lua` from the repository root
+to check output comparison, mismatch reporting, command setup, starter insertion,
+exit failures, and timeout result handling.
 
 ### Statusline integration
 

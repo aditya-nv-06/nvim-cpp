@@ -19,8 +19,8 @@ starts with "dsa" (case-insensitive).
 ==============================================================================
 COMMANDS                                                        *nvim-cpp-commands*
 
-:NvimCppRun             Compile and run the current C++ file. Uses nearby
-                        input.txt if present; otherwise opens an interactive
+:NvimCppRun             Compile and run the current C++ file. Uses embedded or
+                        nearby input if present; otherwise opens an interactive
                         terminal.
 
 :NvimCppTest            Run sample tests and compare program output with
@@ -32,8 +32,14 @@ COMMANDS                                                        *nvim-cpp-comman
 
 :NvimCppResetTimer      Reset the countdown timer to its original duration.
 
-The shorter :CPRun, :CPTest, :CPStopwatch, :CPTimer, and :CPResetTimer names
-remain available as compatibility aliases.
+:NvimCppStop            Stop a running program.
+
+:NvimCppCases           Create, rename, or delete tests/<group> sample groups.
+
+:NvimCppTemplate        Choose a configured starter template for this buffer.
+
+The shorter :CPRun, :CPTest, :CPStopwatch, :CPTimer, :CPResetTimer, and
+:CPStop names remain available as compatibility aliases.
 
 The module also exposes |nvim-cpp.statusline()| for statusline integrations
 such as lualine. See the README for an example.
@@ -56,6 +62,7 @@ These mappings are buffer-local and enabled only for qualifying C++ files.
 
 <leader>rr               Compile and run.
 <leader>rt               Run sample tests.
+<leader>rc               Manage sample test groups.
 <leader>cpw              Toggle the stopwatch.
 <leader>cpt              Start the countdown timer.
 <leader>cpr              Reset the countdown timer.
@@ -85,6 +92,10 @@ The defaults are equivalent to:
     require("nvim-cpp").setup({
       dsa_directory_pattern = "^dsa",
       keymaps = true,
+      cpp_boilerplate = true,
+      cpp_template_path = nil,
+      cpp_templates = {},
+      run_timeout = 5,
       compiler = nil,
       standard = "c++17",
       optimization = "-O2",
@@ -98,6 +109,24 @@ dsa_directory_pattern                                   *nvim-cpp-directory-patt
 
 keymaps                                                 *nvim-cpp-keymaps-option*
         Enable the default buffer-local mappings. Default: true.
+
+cpp_boilerplate                                         *nvim-cpp-boilerplate*
+        Insert a basic C++ main() template when creating a new .cpp file under
+        a matching DSA directory. Default: true.
+
+cpp_template_path                                       *nvim-cpp-template-path*
+        Optional path to a sample .cpp file. When set, its contents are used
+        for new C++ files instead of the built-in template. Default: nil.
+
+cpp_templates                                           *nvim-cpp-templates*
+        Map template names to .cpp paths. When nonempty, new files prompt for
+        a template. :NvimCppTemplate opens the same picker in the current
+        buffer. Default: {}.
+
+run_timeout                                             *nvim-cpp-run-timeout*
+        Maximum run time in seconds for input-based runs and tests. Set to 0
+        to disable. Interactive terminal runs are stopped with :NvimCppStop.
+        Stopping a test cancels its remaining cases. Default: 5.
 
 compiler                                                *nvim-cpp-compiler*
         Compiler executable. When nil, selects g++ and then clang++. Default:

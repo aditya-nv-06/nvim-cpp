@@ -29,7 +29,7 @@ local function normalize(output)
   return table.concat(lines, "\n")
 end
 
-function M.interactive(binary, cwd)
+function M.interactive(binary, cwd, on_exit)
   vim.cmd("botright 12new")
   vim.bo.bufhidden = "wipe"
   local job = vim.fn.termopen({ binary }, {
@@ -37,6 +37,7 @@ function M.interactive(binary, cwd)
     on_exit = function()
       vim.schedule(function()
         vim.fn.delete(binary)
+        if on_exit then on_exit() end
       end)
     end,
   })
@@ -46,10 +47,12 @@ function M.interactive(binary, cwd)
     return
   end
   vim.cmd("startinsert")
+  return job
 end
 
-function M.output(stdout, stderr, code)
+function M.output(stdout, stderr, code, timed_out)
   local lines = { "Exit code: " .. code, "", "Output:" }
+  if timed_out then table.insert(lines, 1, "Program timed out") end
   append_text(lines, stdout or "")
   if stderr and stderr ~= "" then
     vim.list_extend(lines, { "", "stderr:" })
@@ -82,9 +85,54 @@ function M.compiler_error(source, compiler, result)
 
   vim.notify("Compilation failed; see the compiler output window", vim.log.levels.ERROR, { title = "C++ practice" })
   show("compiler errors", lines)
+
+  local diagnostics = {}
+  for _, line in ipairs(vim.split((result.stderr or "") .. "\n" .. (result.stdout or ""), "\n", { plain = true })) do
+    local path, row, col, message = line:match("^(.+):(%d+):(%d+):%s*(.*)$")
+    if path and (message:match("error:") or message:match("warning:")) then
+      table.insert(diagnostics, {
+        filename = path:sub(1, 1) == "/" and path or (vim.fn.fnamemodify(source, ":h") .. "/" .. path),
+        lnum = tonumber(row), col = tonumber(col), text = message,
+        type = message:match("error:") and "E" or "W",
+      })
+    end
+  end
+  if #diagnostics > 0 then
+    vim.fn.setqflist({}, "r", { title = "C++ compiler diagnostics", items = diagnostics })
+    vim.cmd("copen")
+  end
 end
 
-function M.compare(expected, actual, stderr, code)
+local function first_difference(expected, actual)
+  local expected_lines = vim.split(normalize(expected or ""), "\n", { plain = true })
+  local actual_lines = vim.split(normalize(actual or ""), "\n", { plain = true })
+  for index = 1, math.max(#expected_lines, #actual_lines) do
+    if expected_lines[index] ~= actual_lines[index] then
+      return index, expected_lines[index], actual_lines[index]
+    end
+  end
+end
+
+local function highlight_first_difference(expected_buf, actual_buf, expected, actual, expected_start, actual_start)
+  local line = first_difference(expected, actual)
+  if not line then return end
+  local namespace = vim.api.nvim_create_namespace("nvim-cpp-diff")
+  local expected_count = #vim.api.nvim_buf_get_lines(expected_buf, 0, -1, false)
+  local actual_count = #vim.api.nvim_buf_get_lines(actual_buf, 0, -1, false)
+  if expected_start + line - 1 <= expected_count then
+    vim.api.nvim_buf_add_highlight(expected_buf, namespace, "DiffDelete", expected_start + line - 2, 0, -1)
+  end
+  if actual_start + line - 1 <= actual_count then
+    vim.api.nvim_buf_add_highlight(actual_buf, namespace, "DiffAdd", actual_start + line - 2, 0, -1)
+  end
+end
+
+function M.compare(expected, actual, stderr, code, timed_out)
+  if timed_out then
+    return { total = 1, passed = 0, failures = { { details = {
+      expected = expected, actual = actual or "", stderr = stderr or "", error = "Program timed out",
+    } } } }
+  end
   if code ~= 0 then
     return {
       total = 1,
@@ -104,10 +152,17 @@ function M.compare(expected, actual, stderr, code)
   if normalize(actual_output) == normalize(expected) then
     return { total = 1, passed = 1, failures = {} }
   end
+  local line, expected_line, actual_line = first_difference(expected, actual_output)
   return {
     total = 1,
     passed = 0,
-    failures = { { details = { expected = expected, actual = actual_output } } },
+    failures = { { details = {
+      expected = expected,
+      actual = actual_output,
+      error = string.format("First difference at line %d (expected %s, got %s)", line,
+        expected_line == nil and "<end of output>" or string.format("%q", expected_line),
+        actual_line == nil and "<end of output>" or string.format("%q", actual_line)),
+    } } },
   }
 end
 
@@ -161,6 +216,7 @@ local function show_comparison(passed, total, failures, results, source_name)
     "ACTUAL PROGRAM OUTPUT (captured stdout)",
     "",
   }
+  local difference_marks = {}
   if total > 0 and #failures == 0 then
     table.insert(expected_lines, "All test cases passed.")
     table.insert(actual_lines, "All test cases passed.")
@@ -173,11 +229,15 @@ local function show_comparison(passed, total, failures, results, source_name)
     vim.list_extend(actual_lines, { heading, string.rep("-", 36) })
     table.insert(expected_lines, "EXPECTED VALUE:")
     table.insert(actual_lines, "ACTUAL VALUE:")
+    local expected_start, actual_start = #expected_lines + 1, #actual_lines + 1
     append_text(expected_lines, detail.expected or "<missing expected output>")
     if detail.error then
       table.insert(actual_lines, detail.error)
     end
     append_text(actual_lines, detail.actual or "<missing actual output>")
+    if not result.passed and first_difference(detail.expected, detail.actual) then
+      table.insert(difference_marks, { expected = detail.expected, actual = detail.actual, expected_start = expected_start, actual_start = actual_start })
+    end
     if detail.stderr and detail.stderr ~= "" then
       vim.list_extend(actual_lines, { "", "stderr:" })
       append_text(actual_lines, detail.stderr)
@@ -195,6 +255,9 @@ local function show_comparison(passed, total, failures, results, source_name)
   vim.cmd("vnew")
   local actual_buf = vim.api.nvim_get_current_buf()
   fill_buffer(actual_buf, "C++ program output", actual_lines)
+  for _, mark in ipairs(difference_marks) do
+    highlight_first_difference(expected_buf, actual_buf, mark.expected, mark.actual, mark.expected_start, mark.actual_start)
+  end
 end
 
 function M.test_summary(passed, total, failures, results, source_name)

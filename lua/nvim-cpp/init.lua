@@ -4,6 +4,10 @@ local M = {}
 M.config = {
   dsa_directory_pattern = "^dsa",
   keymaps = true,
+  cpp_boilerplate = true,
+  cpp_template_path = nil,
+  cpp_templates = {},
+  run_timeout = 5,
   compiler = nil,
   standard = "c++17",
   optimization = "-O2",
@@ -14,6 +18,10 @@ local countdown_timer
 local countdown_deadline
 local countdown_duration_ms
 local status_refresh_pending = false
+local active_process
+local active_terminal
+local active_is_test = false
+local stop_requested = false
 
 local function refresh_statusline()
   vim.cmd("redrawstatus")
@@ -358,15 +366,176 @@ local function source_fixture(source)
 end
 
 local function run_with_input(binary, cwd, input, callback)
-  vim.system({ binary }, { cwd = cwd, stdin = input, text = true }, function(result)
+  local timed_out = false
+  local process
+  process = vim.system({ binary }, { cwd = cwd, stdin = input, text = true }, function(result)
     vim.schedule(function()
+      if active_process == process then active_process = nil end
+      result.timed_out = timed_out
       vim.fn.delete(binary)
       callback(result)
+    end)
+  end)
+  active_process = process
+  active_is_test = false
+  local timeout = tonumber(M.config.run_timeout) or 0
+  if timeout > 0 then
+    vim.defer_fn(function()
+      if active_process == process then
+        timed_out = true
+        process:kill(15)
+        vim.defer_fn(function()
+          if active_process == process then process:kill(9) end
+        end, 150)
+      end
+    end, timeout * 1000)
+  end
+end
+
+local function execute_test(binary, cwd, input, callback)
+  local timed_out = false
+  local process
+  process = vim.system({ binary }, { cwd = cwd, stdin = input, text = true }, function(result)
+    vim.schedule(function()
+      if active_process == process then active_process = nil end
+      result.timed_out = timed_out
+      callback(result)
+    end)
+  end)
+  active_process = process
+  active_is_test = true
+  local timeout = tonumber(M.config.run_timeout) or 0
+  if timeout > 0 then
+    vim.defer_fn(function()
+      if active_process == process then
+        timed_out = true
+        process:kill(15)
+        vim.defer_fn(function()
+          if active_process == process then process:kill(9) end
+        end, 150)
+      end
+    end, timeout * 1000)
+  end
+end
+
+function M.stop()
+  if active_process then
+    if active_is_test then stop_requested = true end
+    active_process:kill(15)
+    vim.notify("Stopped the running C++ program", vim.log.levels.INFO, { title = "C++ practice" })
+  elseif active_terminal then
+    vim.fn.jobstop(active_terminal)
+    vim.notify("Stopped the running C++ program", vim.log.levels.INFO, { title = "C++ practice" })
+  else
+    vim.notify("No C++ program is running", vim.log.levels.INFO, { title = "C++ practice" })
+  end
+end
+
+local function template_lines(name)
+  if name == "Built-in" then
+    return {
+      "#include <bits/stdc++.h>", "", "using namespace std;", "", "int main() {",
+      "    ios::sync_with_stdio(false);", "    cin.tie(nullptr);", "", "    return 0;", "}",
+    }
+  end
+  local configured = name == "Configured" and M.config.cpp_template_path or M.config.cpp_templates[name]
+  local path = type(configured) == "table" and configured.path or configured
+  if not path then return nil, "No template configured for " .. name end
+  path = vim.fn.expand(path)
+  if vim.fn.filereadable(path) ~= 1 then return nil, "C++ template file not found: " .. path end
+  return vim.fn.readfile(path)
+end
+
+function M.choose_template(bufnr)
+  bufnr = bufnr or vim.api.nvim_get_current_buf()
+  local choices = { "Built-in" }
+  if M.config.cpp_template_path then table.insert(choices, "Configured") end
+  for name in pairs(M.config.cpp_templates or {}) do table.insert(choices, name) end
+  table.sort(choices, function(a, b)
+    if a == "Built-in" then return true end
+    if b == "Built-in" then return false end
+    return a < b
+  end)
+  vim.ui.select(choices, { prompt = "Choose C++ template:" }, function(choice)
+    if not choice or not vim.api.nvim_buf_is_valid(bufnr) then return end
+    local lines, err = template_lines(choice)
+    if not lines then
+      vim.notify(err, vim.log.levels.ERROR, { title = "C++ practice" })
+      return
+    end
+    vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, lines)
+    vim.bo[bufnr].modified = true
+  end)
+end
+
+local function manage_test_groups()
+  local cwd = vim.fn.fnamemodify(vim.api.nvim_buf_get_name(0), ":h")
+  local root = cwd .. "/tests"
+  local function groups()
+    local found = {}
+    for _, path in ipairs(vim.fn.globpath(root, "*", false, true)) do
+      if vim.fn.isdirectory(path) == 1 then table.insert(found, vim.fn.fnamemodify(path, ":t")) end
+    end
+    table.sort(found)
+    return found
+  end
+  vim.ui.select({ "Add group", "Rename group", "Delete group" }, { prompt = "Manage sample test groups:" }, function(action)
+    if not action then return end
+    if action == "Add group" then
+      vim.ui.input({ prompt = "New group name: " }, function(name)
+        if not name or name == "" then return end
+        if not name:match("^[%w _%-]+$") then
+          vim.notify("Use only letters, numbers, spaces, underscores, or hyphens in group names", vim.log.levels.ERROR, { title = "C++ practice" })
+          return
+        end
+        local path = root .. "/" .. name
+        if vim.fn.isdirectory(path) == 1 then
+          vim.notify("Test group already exists: " .. name, vim.log.levels.WARN, { title = "C++ practice" })
+          return
+        end
+        vim.fn.mkdir(path, "p")
+        vim.fn.writefile({}, path .. "/input.txt")
+        vim.fn.writefile({}, path .. "/output.txt")
+        vim.notify("Created test group " .. name, vim.log.levels.INFO, { title = "C++ practice" })
+      end)
+      return
+    end
+    local available = groups()
+    if #available == 0 then
+      vim.notify("No test groups to manage", vim.log.levels.INFO, { title = "C++ practice" })
+      return
+    end
+    vim.ui.select(available, { prompt = action .. ":" }, function(name)
+      if not name then return end
+      local old = root .. "/" .. name
+      if action == "Rename group" then
+        vim.ui.input({ prompt = "Rename " .. name .. " to: ", default = name }, function(new_name)
+          if not new_name or new_name == "" or new_name == name then return end
+          if not new_name:match("^[%w _%-]+$") or vim.fn.isdirectory(root .. "/" .. new_name) == 1 then
+            vim.notify("Invalid name or destination already exists", vim.log.levels.ERROR, { title = "C++ practice" })
+            return
+          end
+          local ok = vim.fn.rename(old, root .. "/" .. new_name)
+          vim.notify(ok == 0 and ("Renamed test group to " .. new_name) or "Could not rename test group",
+            ok == 0 and vim.log.levels.INFO or vim.log.levels.ERROR, { title = "C++ practice" })
+        end)
+      else
+        vim.ui.select({ "Cancel", "Delete " .. name }, { prompt = "Delete this test group and its files?" }, function(confirm)
+          if confirm ~= "Delete " .. name then return end
+          vim.fn.delete(old, "rf")
+          vim.notify("Deleted test group " .. name, vim.log.levels.INFO, { title = "C++ practice" })
+        end)
+      end
     end)
   end)
 end
 
 function M.run()
+  if active_process or active_terminal then
+    vim.notify("A C++ program is already running; stop it before starting another", vim.log.levels.WARN, { title = "C++ practice" })
+    return
+  end
+  stop_requested = false
   local source = source_path()
   if not source then
     return
@@ -378,7 +547,7 @@ function M.run()
   local embedded_input = source_fixture(source)
   compiler.build(source, function(binary, cwd)
     if embedded_input then
-      run_with_input(binary, cwd, embedded_input, function(result) display.output(result.stdout, result.stderr, result.code) end)
+      run_with_input(binary, cwd, embedded_input, function(result) display.output(result.stdout, result.stderr, result.code, result.timed_out) end)
     elseif vim.fn.filereadable(input_path) == 1 then
       local input, found = read_for_source(input_path, source_name)
       if not found then
@@ -386,14 +555,20 @@ function M.run()
         vim.notify("No [" .. source_name .. "] section in input.txt", vim.log.levels.ERROR, { title = "C++ practice" })
         return
       end
-      run_with_input(binary, cwd, input, function(result) display.output(result.stdout, result.stderr, result.code) end)
+      run_with_input(binary, cwd, input, function(result) display.output(result.stdout, result.stderr, result.code, result.timed_out) end)
     else
-      display.interactive(binary, cwd)
+      local job = display.interactive(binary, cwd, function() active_terminal = nil end)
+      active_terminal = job
     end
   end)
 end
 
 function M.test()
+  if active_process or active_terminal then
+    vim.notify("A C++ program is already running; stop it before starting tests", vim.log.levels.WARN, { title = "C++ practice" })
+    return
+  end
+  stop_requested = false
   local source = source_path()
   if not source then
     return
@@ -464,7 +639,15 @@ function M.test()
     local passed, total, failures, results, index = 0, 0, {}, {}, 1
     local function run_next()
       local test_case = tests[index]
+      if stop_requested then
+        stop_requested = false
+        active_is_test = false
+        vim.fn.delete(binary)
+        display.test_summary(passed, total, failures, results, source_name)
+        return
+      end
       if not test_case then
+        active_is_test = false
         vim.fn.delete(binary)
         display.test_summary(passed, total, failures, results, source_name)
         return
@@ -492,9 +675,8 @@ function M.test()
         return
       end
 
-      vim.system({ binary }, { cwd = cwd, stdin = test_case.input, text = true }, function(result)
-        vim.schedule(function()
-          local comparison = display.compare(test_case.expected, result.stdout or "", result.stderr, result.code)
+      execute_test(binary, cwd, test_case.input, function(result)
+          local comparison = display.compare(test_case.expected, result.stdout or "", result.stderr, result.code, result.timed_out)
           passed = passed + comparison.passed
           total = total + comparison.total
           local runtime_error = comparison.failures[1] and comparison.failures[1].details.error
@@ -513,7 +695,6 @@ function M.test()
             })
           end
           run_next()
-        end)
       end)
     end
     run_next()
@@ -529,15 +710,20 @@ function M.setup(opts)
     { "NvimCppStopwatch", M.stopwatch, "Start or stop the C++ practice stopwatch" },
     { "NvimCppTimer", M.timer, "Start a C++ practice countdown timer" },
     { "NvimCppResetTimer", M.reset_timer, "Reset the C++ practice countdown timer" },
+    { "NvimCppStop", M.stop, "Stop the running C++ program" },
+    { "NvimCppCases", manage_test_groups, "Create, rename, or delete sample test groups" },
+    { "NvimCppTemplate", M.choose_template, "Choose a C++ starter template" },
     -- Keep the original command names as compatibility aliases.
     { "CPRun", M.run, "Compile and run the current C++ file" },
     { "CPTest", M.test, "Run sample tests for the current C++ file" },
     { "CPStopwatch", M.stopwatch, "Start or stop the C++ practice stopwatch" },
     { "CPTimer", M.timer, "Start a C++ practice countdown timer" },
     { "CPResetTimer", M.reset_timer, "Reset the C++ practice countdown timer" },
+    { "CPStop", M.stop, "Stop the running C++ program" },
   }
+  local existing_commands = vim.api.nvim_get_commands({})
   for _, command in ipairs(commands) do
-    if vim.fn.exists(":" .. command[1]) == 0 then
+    if not existing_commands[command[1]] then
       vim.api.nvim_create_user_command(command[1], command[2], { desc = command[3] })
     end
   end
@@ -552,12 +738,14 @@ function M.setup(opts)
     if enabled and M.config.keymaps then
       vim.keymap.set("n", "<leader>rr", M.run, { buffer = bufnr, desc = "Run C++ with input file or interactively" })
       vim.keymap.set("n", "<leader>rt", M.test, { buffer = bufnr, desc = "Run C++ sample test" })
+      vim.keymap.set("n", "<leader>rc", manage_test_groups, { buffer = bufnr, desc = "Manage C++ sample tests" })
       vim.keymap.set("n", "<leader>cpw", M.stopwatch, { buffer = bufnr, desc = "Start/stop DSA stopwatch" })
       vim.keymap.set("n", "<leader>cpt", M.timer, { buffer = bufnr, desc = "Start DSA countdown timer" })
       vim.keymap.set("n", "<leader>cpr", M.reset_timer, { buffer = bufnr, desc = "Reset DSA countdown timer" })
     else
       pcall(vim.keymap.del, "n", "<leader>rr", { buffer = bufnr })
       pcall(vim.keymap.del, "n", "<leader>rt", { buffer = bufnr })
+      pcall(vim.keymap.del, "n", "<leader>rc", { buffer = bufnr })
       pcall(vim.keymap.del, "n", "<leader>cpw", { buffer = bufnr })
       pcall(vim.keymap.del, "n", "<leader>cpt", { buffer = bufnr })
       pcall(vim.keymap.del, "n", "<leader>cpr", { buffer = bufnr })
@@ -565,6 +753,30 @@ function M.setup(opts)
   end
 
   vim.api.nvim_create_autocmd({ "BufEnter", "FileType" }, { group = group, callback = update_buffer_maps })
+  vim.api.nvim_create_autocmd("BufNewFile", {
+    group = group,
+    pattern = "*.cpp",
+    callback = function(event)
+      if not M.config.cpp_boilerplate or not in_dsa_folder(event.file) then
+        return
+      end
+      if next(M.config.cpp_templates or {}) then
+        vim.schedule(function() M.choose_template(event.buf) end)
+        return
+      end
+      local template = template_lines("Built-in")
+      local template_path = M.config.cpp_template_path
+      if template_path then
+        template_path = vim.fn.expand(template_path)
+        if vim.fn.filereadable(template_path) == 1 then
+          template = vim.fn.readfile(template_path)
+        else
+          vim.notify("C++ template file not found: " .. template_path, vim.log.levels.WARN, { title = "C++ practice" })
+        end
+      end
+      vim.api.nvim_buf_set_lines(event.buf, 0, -1, false, template)
+    end,
+  })
   update_buffer_maps()
 end
 
