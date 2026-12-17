@@ -334,10 +334,23 @@ local function source_fixture(source)
   local function clean(section)
     local lines = vim.split(section:gsub("\r\n", "\n"), "\n", { plain = true })
     for index, line in ipairs(lines) do
-      lines[index] = line:gsub("^%s*%* ?", ""):gsub("^ ", "")
+      lines[index] = line:gsub("^%s*%* ?", "")
     end
     while #lines > 0 and lines[1] == "" do table.remove(lines, 1) end
     while #lines > 0 and lines[#lines] == "" do table.remove(lines) end
+
+    local indent
+    for _, line in ipairs(lines) do
+      if line:match("%S") then
+        local leading = #(line:match("^( *)") or "")
+        indent = indent and math.min(indent, leading) or leading
+      end
+    end
+    if indent and indent > 0 then
+      for index, line in ipairs(lines) do
+        lines[index] = line:sub(indent + 1)
+      end
+    end
     return table.concat(lines, "\n")
   end
 
