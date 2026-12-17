@@ -101,6 +101,20 @@ compilation; edits or compiler setting changes trigger a fresh build.
 
 Put `input.txt` and `output.txt` beside the source file. By default, all of
 `input.txt` is sent to the program as one test case, including multi-line input.
+For a fixture that stays with one C++ file, add this block comment to the source:
+
+```cpp
+/* nvim-cpp:input
+ * 2 3
+ * nvim-cpp:output
+ * 5
+ */
+```
+
+The comment fixture takes precedence over nearby fixture files for both
+`:NvimCppRun` and `:NvimCppTest`. It supports the same named test case sections
+as the files below.
+
 To run multiple cases, use named sections in both files:
 
 ```text

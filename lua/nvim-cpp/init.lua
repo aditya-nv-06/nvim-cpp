@@ -318,6 +318,32 @@ local function test_cases(cwd)
   return cases
 end
 
+-- Keep a compact fixture beside the code it belongs to. The markers live inside
+-- a block comment, so the fixture remains valid C++ and can be copied verbatim.
+local function source_fixture(source)
+  local bufnr = vim.fn.bufnr(source)
+  local lines = bufnr ~= -1 and vim.api.nvim_buf_is_loaded(bufnr)
+      and vim.api.nvim_buf_get_lines(bufnr, 0, -1, false)
+    or vim.fn.readfile(source)
+  local contents = table.concat(lines, "\n")
+  local input, expected = contents:match("/%*%s*nvim%-cpp:input(.-)nvim%-cpp:output(.-)%*/")
+  if not input or not expected then
+    return nil
+  end
+
+  local function clean(section)
+    local lines = vim.split(section:gsub("\r\n", "\n"), "\n", { plain = true })
+    for index, line in ipairs(lines) do
+      lines[index] = line:gsub("^%s*%* ?", ""):gsub("^ ", "")
+    end
+    while #lines > 0 and lines[1] == "" do table.remove(lines, 1) end
+    while #lines > 0 and lines[#lines] == "" do table.remove(lines) end
+    return table.concat(lines, "\n")
+  end
+
+  return clean(input), clean(expected)
+end
+
 local function run_with_input(binary, cwd, input, callback)
   vim.system({ binary }, { cwd = cwd, stdin = input, text = true }, function(result)
     vim.schedule(function()
@@ -336,8 +362,11 @@ function M.run()
   local cwd = vim.fn.fnamemodify(source, ":h")
   local input_path = cwd .. "/input.txt"
   local source_name = vim.fn.fnamemodify(source, ":t")
+  local embedded_input = source_fixture(source)
   compiler.build(source, function(binary, cwd)
-    if vim.fn.filereadable(input_path) == 1 then
+    if embedded_input then
+      run_with_input(binary, cwd, embedded_input, function(result) display.output(result.stdout, result.stderr, result.code) end)
+    elseif vim.fn.filereadable(input_path) == 1 then
       local input, found = read_for_source(input_path, source_name)
       if not found then
         vim.fn.delete(binary)
@@ -360,41 +389,59 @@ function M.test()
   local fixture_cases = test_cases(cwd)
   local source_name = vim.fn.fnamemodify(source, ":t")
   local tests = {}
+  local embedded_input, embedded_expected = source_fixture(source)
 
-  for _, fixture in ipairs(fixture_cases) do
-    if vim.fn.filereadable(fixture.input) ~= 1 or vim.fn.filereadable(fixture.expected) ~= 1 then
+  if embedded_input and embedded_expected then
+    local inputs = split_input_cases(embedded_input)
+    local outputs, extra_outputs, output_errors = split_expected_cases(embedded_expected, inputs)
+    for _, case_input in ipairs(inputs) do
       table.insert(tests, {
-        name = fixture.name .. " / test case 1",
-        error = "Missing " .. (vim.fn.filereadable(fixture.input) ~= 1 and "input.txt" or "output.txt"),
+        name = "source comment / " .. case_input.name,
+        input = case_input.input,
+        expected = outputs[case_input.name],
+        error = case_input.error or output_errors[case_input.name]
+          or (outputs[case_input.name] == nil and "Missing matching output section" or nil),
       })
-    else
-      local input, has_input = read_for_source(fixture.input, source_name)
-      local expected, has_expected = read_for_source(fixture.expected, source_name)
-      if not has_input or not has_expected then
+    end
+    for _, extra in ipairs(extra_outputs) do
+      table.insert(tests, { name = "source comment / unexpected " .. extra.name, expected = extra.expected, error = "No matching input test case" })
+    end
+  else
+    for _, fixture in ipairs(fixture_cases) do
+      if vim.fn.filereadable(fixture.input) ~= 1 or vim.fn.filereadable(fixture.expected) ~= 1 then
         table.insert(tests, {
           name = fixture.name .. " / test case 1",
-          error = "Missing [" .. source_name .. "] section in " .. (not has_input and fixture.input or fixture.expected),
-          expected = "Section [" .. source_name .. "]",
+          error = "Missing " .. (vim.fn.filereadable(fixture.input) ~= 1 and "input.txt" or "output.txt"),
         })
       else
-        local inputs = split_input_cases(input)
-        local outputs, extra_outputs, output_errors = split_expected_cases(expected, inputs)
-        for _, case_input in ipairs(inputs) do
+        local input, has_input = read_for_source(fixture.input, source_name)
+        local expected, has_expected = read_for_source(fixture.expected, source_name)
+        if not has_input or not has_expected then
           table.insert(tests, {
-            name = fixture.name .. " / " .. case_input.name,
-            input = case_input.input,
-            expected = outputs[case_input.name],
-            error = case_input.error
-              or output_errors[case_input.name]
-              or (outputs[case_input.name] == nil and "Missing matching output section" or nil),
+            name = fixture.name .. " / test case 1",
+            error = "Missing [" .. source_name .. "] section in " .. (not has_input and fixture.input or fixture.expected),
+            expected = "Section [" .. source_name .. "]",
           })
-        end
-        for _, extra in ipairs(extra_outputs) do
-          table.insert(tests, {
-            name = fixture.name .. " / unexpected " .. extra.name,
-            expected = extra.expected,
-            error = "No matching input test case",
-          })
+        else
+          local inputs = split_input_cases(input)
+          local outputs, extra_outputs, output_errors = split_expected_cases(expected, inputs)
+          for _, case_input in ipairs(inputs) do
+            table.insert(tests, {
+              name = fixture.name .. " / " .. case_input.name,
+              input = case_input.input,
+              expected = outputs[case_input.name],
+              error = case_input.error
+                or output_errors[case_input.name]
+                or (outputs[case_input.name] == nil and "Missing matching output section" or nil),
+            })
+          end
+          for _, extra in ipairs(extra_outputs) do
+            table.insert(tests, {
+              name = fixture.name .. " / unexpected " .. extra.name,
+              expected = extra.expected,
+              error = "No matching input test case",
+            })
+          end
         end
       end
     end
