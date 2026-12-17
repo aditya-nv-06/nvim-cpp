@@ -247,3 +247,4 @@ Neovim help is available with `:help nvim-cpp` after adding the plugin to your
 - `CONTRIBUTING.md`: contribution and style guidance
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) before opening a contribution.
+See [RELEASE.md](RELEASE.md) for the current release draft.
