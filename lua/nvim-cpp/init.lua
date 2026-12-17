@@ -4,6 +4,7 @@ local M = {}
 M.config = {
   dsa_directory_pattern = "^dsa",
   keymaps = true,
+  cases_keymap = "<leader>rC",
   cpp_boilerplate = true,
   cpp_template_path = nil,
   cpp_templates = {},
@@ -738,14 +739,18 @@ function M.setup(opts)
     if enabled and M.config.keymaps then
       vim.keymap.set("n", "<leader>rr", M.run, { buffer = bufnr, desc = "Run C++ with input file or interactively" })
       vim.keymap.set("n", "<leader>rt", M.test, { buffer = bufnr, desc = "Run C++ sample test" })
-      vim.keymap.set("n", "<leader>rc", manage_test_groups, { buffer = bufnr, desc = "Manage C++ sample tests" })
+      if M.config.cases_keymap then
+        vim.keymap.set("n", M.config.cases_keymap, manage_test_groups, { buffer = bufnr, desc = "Manage C++ sample tests" })
+      end
       vim.keymap.set("n", "<leader>cpw", M.stopwatch, { buffer = bufnr, desc = "Start/stop DSA stopwatch" })
       vim.keymap.set("n", "<leader>cpt", M.timer, { buffer = bufnr, desc = "Start DSA countdown timer" })
       vim.keymap.set("n", "<leader>cpr", M.reset_timer, { buffer = bufnr, desc = "Reset DSA countdown timer" })
     else
       pcall(vim.keymap.del, "n", "<leader>rr", { buffer = bufnr })
       pcall(vim.keymap.del, "n", "<leader>rt", { buffer = bufnr })
-      pcall(vim.keymap.del, "n", "<leader>rc", { buffer = bufnr })
+      if M.config.cases_keymap then
+        pcall(vim.keymap.del, "n", M.config.cases_keymap, { buffer = bufnr })
+      end
       pcall(vim.keymap.del, "n", "<leader>cpw", { buffer = bufnr })
       pcall(vim.keymap.del, "n", "<leader>cpt", { buffer = bufnr })
       pcall(vim.keymap.del, "n", "<leader>cpr", { buffer = bufnr })

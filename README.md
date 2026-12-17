@@ -84,7 +84,7 @@ starts with `dsa` (case-insensitive). Mappings are buffer-local:
 | --- | --- |
 | `<leader>rr` / `:NvimCppRun` | Compile and run; use embedded or nearby input if present, otherwise open an interactive terminal |
 | `<leader>rt` / `:NvimCppTest` | Run sample tests and compare output |
-| `<leader>rc` / `:NvimCppCases` | Create, rename, or delete `tests/<group>` sample groups |
+| `<leader>rC` / `:NvimCppCases` | Create, rename, or delete `tests/<group>` sample groups |
 | `:NvimCppStop` | Stop a running input-based or interactive program |
 | `:NvimCppTemplate` | Choose a configured starter template for the current buffer |
 | `<leader>cpw` / `:NvimCppStopwatch` | Toggle stopwatch |
@@ -164,6 +164,7 @@ ignores trailing whitespace and extra blank lines at the end of output.
 require("nvim-cpp").setup({
   dsa_directory_pattern = "^dsa", -- Lua pattern matched against directory names
   keymaps = true,
+  cases_keymap = "<leader>rC",
   cpp_boilerplate = true,
   cpp_template_path = nil,
   cpp_templates = {}, -- e.g. { contest = "~/templates/contest.cpp" }
