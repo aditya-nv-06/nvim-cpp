@@ -192,7 +192,7 @@ local function show_comparison(passed, total, failures, results, source_name)
   local expected_buf = vim.api.nvim_get_current_buf()
   fill_buffer(expected_buf, "C++ expected output", expected_lines)
 
-  vim.cmd("vsplit")
+  vim.cmd("vnew")
   local actual_buf = vim.api.nvim_get_current_buf()
   fill_buffer(actual_buf, "C++ program output", actual_lines)
 end
