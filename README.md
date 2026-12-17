@@ -103,7 +103,8 @@ Executables are stored in Neovim's cache directory, not beside source files.
 Unchanged source files are reused from the build cache, so repeated runs skip
 compilation; edits or compiler setting changes trigger a fresh build.
 Test failures identify the first differing output line. Compiler errors are
-also added to the quickfix list so `:cnext` and `:copen` can navigate them.
+shown with their diagnostics in one panel; press Enter on a diagnostic to jump
+to its source location. They are also added to quickfix for `:cnext` navigation.
 Input-based runs and tests stop after `run_timeout` seconds by default; set it
 to `0` to disable the limit. Interactive terminal runs can be stopped with
 `:NvimCppStop`. Stopping a test also cancels the remaining cases.
@@ -160,6 +161,15 @@ after each source file (such as `[sum.cpp]`) around that file's test cases.
 Alternatively, create `tests/<case-name>/input.txt` and
 `tests/<case-name>/output.txt`; each directory becomes a test group. Comparison
 ignores trailing whitespace and extra blank lines at the end of output.
+
+For example, `tests/basic/input.txt` can hold `[test_case1]` with `2 3` and
+`[test_case2]` with `10 20`; its `output.txt` holds `5` and `30` under the same
+case names. A separate `tests/zero/` directory can hold a boundary case. Run
+`:NvimCppCases` to create/manage these groups and `:NvimCppTest` to run all
+group directories. When at least one group directory exists, the group suite is
+used instead of root-level `input.txt` and `output.txt`. See the
+[group walkthrough](docs/integrations.md#example-test-a-sum-program) for the
+complete directory tree and fixture contents.
 
 ## Options
 

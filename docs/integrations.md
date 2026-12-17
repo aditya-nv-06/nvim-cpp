@@ -133,6 +133,66 @@ adds empty `input.txt` and `output.txt` files; edit those files to add the
 case's values. Once at least one group directory exists, the test command runs
 the groups it finds there. Each group can contain multiple named test cases.
 
+### Example: test a sum program
+
+Suppose `sum.cpp` reads two integers and prints their sum. From `sum.cpp`, run
+`:NvimCppCases`, choose **Add group**, and create `basic`. Add a second group
+named `zero`. The resulting layout is:
+
+```text
+Arrays/
+├── sum.cpp
+└── tests/
+    ├── basic/
+    │   ├── input.txt
+    │   └── output.txt
+    └── zero/
+        ├── input.txt
+        └── output.txt
+```
+
+Put two cases in `tests/basic/input.txt`:
+
+```text
+[test_case1]
+2 3
+[test_case2]
+10 20
+```
+
+Put the expected answers in the matching order in `tests/basic/output.txt`:
+
+```text
+[test_case1]
+5
+[test_case2]
+30
+```
+
+Use one case for the boundary group. In `tests/zero/input.txt`:
+
+```text
+0 9
+```
+
+And in `tests/zero/output.txt`:
+
+```text
+9
+```
+
+Save the four fixture files, return to `sum.cpp`, and run `:NvimCppTest` (or
+`<leader>rt`). The plugin runs both groups, then compares each program result
+with the corresponding expected output. Group directories are run by name;
+named cases within each group are run in numeric order. The result panes show
+the group and test-case names for failures.
+
+Because the `tests/` directory now contains groups, the root `input.txt` and
+`output.txt` files are not used by `:NvimCppTest`. `:NvimCppRun` still uses an
+embedded source fixture or the root `input.txt`; it does not run the group
+suite. To return to a single fixture, remove or rename all subdirectories under
+`tests/` and put `input.txt` and `output.txt` beside `sum.cpp`.
+
 ## Starter templates
 
 New `.cpp` files under a matching DSA directory receive the built-in
@@ -171,11 +231,12 @@ direct dependency from `nvim-cpp`.
 
 ## Compiler errors and run controls
 
-Compiler errors are shown in a result buffer and added to quickfix. Use
-`:copen`, `:cnext`, and `:cprev` to navigate diagnostics. Failed tests show the
-expected and actual output separately, identify the first differing line, and
-highlight it in both panes. Trailing whitespace and extra blank lines at the
-end are ignored.
+Compiler messages and parsed diagnostics appear together in one result panel.
+Press Enter on a diagnostic line to jump to its source location. The diagnostics
+are also stored in quickfix; use `:cnext` and `:cprev` to move between them.
+Failed tests show expected and actual output separately, identify the first
+differing line, and highlight it in both panes. Trailing whitespace and extra
+blank lines at the end are ignored.
 
 Input-based runs and individual test cases use `run_timeout` seconds, five by
 default. Set it to `0` to disable the limit. Interactive terminal runs do not

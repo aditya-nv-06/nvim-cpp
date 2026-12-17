@@ -87,6 +87,16 @@ Use the same sections in output.txt for expected outputs. Files can also
 contain source sections such as [solution.cpp], each containing its test cases.
 Alternatively, make tests/<group>/input.txt and output.txt for each test group.
 
+Example group use case: for a program that adds two integers, create
+tests/basic/input.txt with [test_case1] 2 3 and [test_case2] 10 20, and put 5
+and 30 in the corresponding output sections. A tests/zero/ group can contain a
+boundary case such as input 0 9 and expected output 9. Use :NvimCppCases to
+create groups and :NvimCppTest to run every group. If a tests/ directory has
+group subdirectories, those groups are used instead of root input.txt and
+output.txt. :NvimCppRun still uses an embedded fixture or root input.txt.
+
+See docs/integrations.md in the plugin source for a complete group walkthrough.
+
 ==============================================================================
 OPTIONS                                                         *nvim-cpp-options*
 

@@ -9,6 +9,7 @@ local function show(title, lines, filetype)
   vim.api.nvim_buf_set_lines(0, 0, -1, false, lines)
   vim.bo.filetype = filetype or "text"
   vim.bo.modifiable = false
+  return vim.api.nvim_get_current_buf()
 end
 
 local function append_text(lines, value)
@@ -83,9 +84,6 @@ function M.compiler_error(source, compiler, result)
     table.insert(lines, "No compiler output was returned.")
   end
 
-  vim.notify("Compilation failed; see the compiler output window", vim.log.levels.ERROR, { title = "C++ practice" })
-  show("compiler errors", lines)
-
   local diagnostics = {}
   for _, line in ipairs(vim.split((result.stderr or "") .. "\n" .. (result.stdout or ""), "\n", { plain = true })) do
     local path, row, col, message = line:match("^(.+):(%d+):(%d+):%s*(.*)$")
@@ -97,9 +95,31 @@ function M.compiler_error(source, compiler, result)
       })
     end
   end
+  local diagnostic_lines = {}
+  if #diagnostics > 0 then
+    table.insert(lines, "")
+    table.insert(lines, "Compiler diagnostics (press Enter on a line to jump):")
+    for index, diagnostic in ipairs(diagnostics) do
+      lines[#lines + 1] = string.format("%s:%d:%d: %s", diagnostic.filename, diagnostic.lnum, diagnostic.col, diagnostic.text)
+      diagnostic_lines[#lines] = index
+    end
+  end
+
+  local source_win = vim.fn.bufwinid(vim.fn.bufnr(source))
+  vim.notify("Compilation failed; see the compiler and diagnostics panel", vim.log.levels.ERROR, { title = "C++ practice" })
+  local panel = show("compiler errors", lines)
   if #diagnostics > 0 then
     vim.fn.setqflist({}, "r", { title = "C++ compiler diagnostics", items = diagnostics })
-    vim.cmd("copen")
+    vim.keymap.set("n", "<CR>", function()
+      local diagnostic_index = diagnostic_lines[vim.api.nvim_win_get_cursor(0)[1]]
+      local diagnostic = diagnostic_index and diagnostics[diagnostic_index]
+      if not diagnostic then return end
+      local target_win = source_win ~= -1 and vim.api.nvim_win_is_valid(source_win) and source_win or vim.api.nvim_get_current_win()
+      vim.api.nvim_set_current_win(target_win)
+      vim.cmd("edit " .. vim.fn.fnameescape(diagnostic.filename))
+      vim.api.nvim_win_set_cursor(target_win, { diagnostic.lnum, math.max(0, diagnostic.col - 1) })
+      vim.cmd("normal! zz")
+    end, { buffer = panel, silent = true, desc = "Jump to compiler diagnostic" })
   end
 end
 
