@@ -222,7 +222,12 @@ Neovim help is available with `:help nvim-cpp` after adding the plugin to your
 
 ## Project files
 
-- `lua/nvim-cpp/`: plugin implementation and health check
+- `lua/nvim-cpp/init.lua`: public setup, command registration, and autocmd wiring
+- `lua/nvim-cpp/runner.lua`: compile/run/test orchestration and process control
+- `lua/nvim-cpp/fixtures.lua`: embedded and file-based fixture parsing
+- `lua/nvim-cpp/compiler.lua` and `display.lua`: compilation and result views
+- `lua/nvim-cpp/templates.lua` and `test_groups.lua`: starter and fixture management
+- `lua/nvim-cpp/timer.lua` and `health.lua`: practice timers and health checks
 - `doc/nvim-cpp.txt`: Neovim help documentation
 - `examples/`: plugin manager setup examples
 - `CONTRIBUTING.md`: contribution and style guidance
