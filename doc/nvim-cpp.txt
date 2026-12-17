@@ -16,6 +16,9 @@ Call setup from your plugin manager's configuration hook:
 The default runner is enabled for C++ buffers under a directory whose name
 starts with "dsa" (case-insensitive).
 
+See docs/integrations.md in the plugin source for detailed plugin-manager,
+template, fixture, UI picker, and statusline setup examples.
+
 ==============================================================================
 COMMANDS                                                        *nvim-cpp-commands*
 

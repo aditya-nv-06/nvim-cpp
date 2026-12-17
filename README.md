@@ -4,6 +4,9 @@
 plugin. It packages the runner, sample checker, and practice timer as a regular
 Lua module with no NvChad, lazy.nvim, or third-party Lua dependencies.
 
+See the [integration guide](docs/integrations.md) for detailed setup examples,
+fixture workflows, template selection, UI pickers, and statusline integration.
+
 ## Requirements
 
 - Neovim 0.10 or newer (`vim.system` is used to run compiled programs)
@@ -26,7 +29,7 @@ return {
   {
     "aditya-nv-06/nvim-cpp",
     name = "nvim-cpp",
-    ft = { "cpp" },
+    event = { "BufReadPre", "BufNewFile" },
     opts = {},
     config = function(_, opts)
       require("nvim-cpp").setup(opts)
@@ -228,6 +231,7 @@ Neovim help is available with `:help nvim-cpp` after adding the plugin to your
 - `lua/nvim-cpp/compiler.lua` and `display.lua`: compilation and result views
 - `lua/nvim-cpp/templates.lua` and `test_groups.lua`: starter and fixture management
 - `lua/nvim-cpp/timer.lua` and `health.lua`: practice timers and health checks
+- `docs/integrations.md`: detailed setup and workflow integration guide
 - `doc/nvim-cpp.txt`: Neovim help documentation
 - `examples/`: plugin manager setup examples
 - `CONTRIBUTING.md`: contribution and style guidance
