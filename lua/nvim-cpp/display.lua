@@ -153,12 +153,12 @@ local function show_comparison(passed, total, failures, results, source_name)
   local summary = string.format("Test cases: %d | Passed: %d | Failed: %d", total, passed, total - passed)
   local expected_lines = {
     string.format("%s | %s", source_name or "unknown", summary),
-    "EXPECTED OUTPUT (output.txt)",
+    "EXPECTED OUTPUT (from source comment or fixture)",
     "",
   }
   local actual_lines = {
     string.format("%s | %s", source_name or "unknown", summary),
-    "PROGRAM OUTPUT (stdout)",
+    "ACTUAL PROGRAM OUTPUT (captured stdout)",
     "",
   }
   if total > 0 and #failures == 0 then
@@ -171,8 +171,8 @@ local function show_comparison(passed, total, failures, results, source_name)
     local heading = status .. " | Test case: " .. (result.name or "unknown")
     vim.list_extend(expected_lines, { heading, string.rep("-", 36) })
     vim.list_extend(actual_lines, { heading, string.rep("-", 36) })
-    table.insert(expected_lines, "Expected value:")
-    table.insert(actual_lines, "Program value:")
+    table.insert(expected_lines, "EXPECTED VALUE:")
+    table.insert(actual_lines, "ACTUAL VALUE:")
     append_text(expected_lines, detail.expected or "<missing expected output>")
     if detail.error then
       table.insert(actual_lines, detail.error)
