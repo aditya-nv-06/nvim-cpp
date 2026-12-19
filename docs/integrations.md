@@ -262,6 +262,24 @@ into `tests/sample1/output.txt`. Add more sample groups as needed. Use
 interactive terminal and type input directly. The sample groups are used by
 `<leader>rt`; `:NvimCppCases` can create and manage them.
 
+For example, if `main.cpp` reads two integers and prints their sum, the
+Codeforces sample files can contain:
+
+`tests/sample1/input.txt`:
+
+```text
+2 3
+```
+
+`tests/sample1/output.txt`:
+
+```text
+5
+```
+
+Each sample group has its own input and expected output, so another statement
+sample can go in `tests/sample2/`.
+
 ### LeetCode
 
 LeetCode's usual C++ submission is a `Solution` class without `main()`, so it
@@ -276,6 +294,46 @@ For a workflow that keeps the submission class clean, put it in
 `solution.hpp` and make a `main.cpp` harness that includes it. Open `main.cpp`
 when running the plugin, since the runner compiles the current buffer's file.
 Store fixtures beside that harness in its `tests/` directory.
+
+For example, a local `two-sum` harness can read the vector and target from
+stdin, call `Solution::twoSum`, and print the returned indices:
+
+```cpp
+#include "solution.hpp"
+#include <iostream>
+#include <vector>
+
+int main() {
+    int count, target;
+    std::cin >> count;
+    std::vector<int> nums(count);
+    for (int &num : nums) std::cin >> num;
+    std::cin >> target;
+
+    Solution solution;
+    const auto answer = solution.twoSum(nums, target);
+    std::cout << answer[0] << ' ' << answer[1] << '\n';
+}
+```
+
+With this harness, `tests/sample1/input.txt` can contain:
+
+```text
+4
+2 7 11 15
+9
+```
+
+and `tests/sample1/output.txt` can contain:
+
+```text
+0 1
+```
+
+The fixture format is chosen by the local harness; LeetCode's displayed
+examples such as `nums = [2,7,11,15], target = 9` must be translated into the
+stdin format that the harness reads. The expected output should match what the
+harness prints.
 
 ### Create workspaces and import examples
 
