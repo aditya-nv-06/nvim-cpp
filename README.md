@@ -92,6 +92,7 @@ starts with `dsa` (case-insensitive). Mappings are buffer-local:
 | `<leader>rp` / `:NvimCppWorkspace` | Create a LeetCode or Codeforces workspace |
 | `<leader>ri` / `:NvimCppImportSamples` | Import platform examples into the current workspace |
 | `<leader>rs` / `:NvimCppSubmit` | Copy submission source and open its problem page |
+| `<leader>rm` / `:NvimCpp` | Open the action dashboard (Telescope when installed) |
 | `<leader>rt` / `:NvimCppTest` | Run sample tests and compare output |
 | `<leader>rC` / `:NvimCppCases` | Create, rename, or delete `tests/<group>` sample groups |
 | `:NvimCppStop` | Stop a running input-based or interactive program |

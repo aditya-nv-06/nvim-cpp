@@ -95,6 +95,7 @@ use another Lua pattern such as `"^practice"`.
 | `<leader>rp` | `:NvimCppWorkspace` | Create a LeetCode or Codeforces workspace |
 | `<leader>ri` | `:NvimCppImportSamples` | Import platform examples |
 | `<leader>rs` | `:NvimCppSubmit` | Copy source and open the problem page |
+| `<leader>rm` | `:NvimCpp` | Open the Telescope action dashboard |
 | `<leader>rC` | `:NvimCppCases` | Manage test groups beside the current source |
 | — | `:NvimCppStop` | Stop the active run or test suite |
 | — | `:NvimCppOpenProblem` | Open the current workspace's problem page |
@@ -375,6 +376,16 @@ The template and test-group commands use Neovim's `vim.ui.select` and
 `vim.ui.input` interfaces. They work with Neovim's default UI. A UI plugin that
 adapts those interfaces can provide its own picker and input prompt without a
 direct dependency from `nvim-cpp`.
+
+Run `:NvimCpp` or `<leader>rm` for the action dashboard. It opens a searchable
+Telescope picker with action details when `telescope.nvim` is installed; it
+falls back to `vim.ui.select` when Telescope is unavailable. To use Telescope
+for template and test-group selection prompts as well, install
+`telescope-ui-select.nvim` and load its extension after Telescope setup:
+
+```lua
+require("telescope").load_extension("ui-select")
+```
 
 ## Compiler errors and run controls
 

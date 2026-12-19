@@ -4,6 +4,7 @@ local templates = require("nvim-cpp.templates")
 local test_groups = require("nvim-cpp.test_groups")
 local compiler = require("nvim-cpp.compiler")
 local platforms = require("nvim-cpp.platforms")
+local ui = require("nvim-cpp.ui")
 local M = {}
 
 M.config = {
@@ -54,6 +55,7 @@ function M.setup(opts)
     { "NvimCppImportSamples", platforms.import_samples, "Import examples for the current platform problem", "?" },
     { "NvimCppSubmit", platforms.copy_submission, "Copy submission source and open its problem page" },
     { "NvimCppOpenProblem", platforms.open_problem, "Open the current problem page" },
+    { "NvimCpp", ui.open, "Open the nvim-cpp action dashboard" },
     { "CPRun", M.run, "Compile and run the current C++ file" },
     { "CPTest", M.test, "Run sample tests for the current C++ file" },
     { "CPStopwatch", M.stopwatch, "Start or stop the C++ practice stopwatch" },
@@ -83,6 +85,7 @@ function M.setup(opts)
       vim.keymap.set("n", "<leader>ri", platforms.import_samples, { buffer = bufnr, desc = "Import platform sample tests" })
       vim.keymap.set("n", "<leader>rs", platforms.copy_submission, { buffer = bufnr, desc = "Copy platform submission" })
       vim.keymap.set("n", "<leader>rp", platforms.workspace_prompt, { buffer = bufnr, desc = "Create a platform problem workspace" })
+      vim.keymap.set("n", "<leader>rm", ui.open, { buffer = bufnr, desc = "Open nvim-cpp action dashboard" })
       vim.keymap.set("n", "<leader>rt", M.test, { buffer = bufnr, desc = "Run C++ sample test" })
       if M.config.cases_keymap then
         vim.keymap.set("n", M.config.cases_keymap, test_groups.manage, { buffer = bufnr, desc = "Manage C++ sample tests" })
@@ -97,6 +100,7 @@ function M.setup(opts)
       pcall(vim.keymap.del, "n", "<leader>ri", { buffer = bufnr })
       pcall(vim.keymap.del, "n", "<leader>rs", { buffer = bufnr })
       pcall(vim.keymap.del, "n", "<leader>rp", { buffer = bufnr })
+      pcall(vim.keymap.del, "n", "<leader>rm", { buffer = bufnr })
       pcall(vim.keymap.del, "n", "<leader>rt", { buffer = bufnr })
       if M.config.cases_keymap then
         pcall(vim.keymap.del, "n", M.config.cases_keymap, { buffer = bufnr })

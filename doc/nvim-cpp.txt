@@ -56,6 +56,9 @@ COMMANDS                                                        *nvim-cpp-comman
 
 :NvimCppOpenProblem     Open the current workspace's problem page.
 
+:NvimCpp                Open the action dashboard. Uses Telescope when it is
+                        installed, otherwise uses vim.ui.select.
+
 The shorter :CPRun, :CPTest, :CPStopwatch, :CPTimer, :CPResetTimer, and
 :CPStop names remain available as compatibility aliases.
 
@@ -85,6 +88,7 @@ These mappings are buffer-local and enabled only for qualifying C++ files.
 <leader>rp               Create a platform problem workspace.
 <leader>ri               Import platform examples.
 <leader>rs               Copy submission source and open its problem page.
+<leader>rm               Open the nvim-cpp action dashboard.
 <leader>rC               Manage sample test groups.
 <leader>cpw              Toggle the stopwatch.
 <leader>cpt              Start the countdown timer.
