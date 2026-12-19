@@ -218,7 +218,11 @@ local function source_fixture(source)
     return table.concat(lines, "\n")
   end
 
-  return clean(input), clean(expected)
+  input, expected = clean(input), clean(expected)
+  if input == "" and expected == "" then
+    return nil
+  end
+  return input, expected
 end
 
 M.read_for_source = read_for_source

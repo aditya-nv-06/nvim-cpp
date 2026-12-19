@@ -86,6 +86,7 @@ starts with `dsa` (case-insensitive). Mappings are buffer-local:
 | Mapping / command | Action |
 | --- | --- |
 | `<leader>rr` / `:NvimCppRun` | Compile and run; use embedded or nearby input if present, otherwise open an interactive terminal |
+| `<leader>ro` / `:NvimCppRunOutput` | Compile and run with empty input, then show captured output |
 | `<leader>rt` / `:NvimCppTest` | Run sample tests and compare output |
 | `<leader>rC` / `:NvimCppCases` | Create, rename, or delete `tests/<group>` sample groups |
 | `:NvimCppStop` | Stop a running input-based or interactive program |

@@ -24,6 +24,7 @@ M.stopwatch = timer.stopwatch
 M.timer = timer.timer
 M.reset_timer = timer.reset_timer
 M.run = runner.run
+M.run_output = runner.run_output
 M.test = runner.test
 M.stop = runner.stop
 M.choose_template = templates.choose_template
@@ -36,6 +37,7 @@ function M.setup(opts)
 
   local commands = {
     { "NvimCppRun", M.run, "Compile and run the current C++ file" },
+    { "NvimCppRunOutput", M.run_output, "Compile and run with empty input, showing program output" },
     { "NvimCppTest", M.test, "Run sample tests for the current C++ file" },
     { "NvimCppStopwatch", M.stopwatch, "Start or stop the C++ practice stopwatch" },
     { "NvimCppTimer", M.timer, "Start a C++ practice countdown timer" },
@@ -67,6 +69,7 @@ function M.setup(opts)
     local enabled = vim.bo[bufnr].filetype == "cpp" and path ~= "" and runner.in_dsa_folder(path)
     if enabled and M.config.keymaps then
       vim.keymap.set("n", "<leader>rr", M.run, { buffer = bufnr, desc = "Run C++ with input file or interactively" })
+      vim.keymap.set("n", "<leader>ro", M.run_output, { buffer = bufnr, desc = "Run C++ with empty input and show output" })
       vim.keymap.set("n", "<leader>rt", M.test, { buffer = bufnr, desc = "Run C++ sample test" })
       if M.config.cases_keymap then
         vim.keymap.set("n", M.config.cases_keymap, test_groups.manage, { buffer = bufnr, desc = "Manage C++ sample tests" })
@@ -76,6 +79,7 @@ function M.setup(opts)
       vim.keymap.set("n", "<leader>cpr", M.reset_timer, { buffer = bufnr, desc = "Reset DSA countdown timer" })
     else
       pcall(vim.keymap.del, "n", "<leader>rr", { buffer = bufnr })
+      pcall(vim.keymap.del, "n", "<leader>ro", { buffer = bufnr })
       pcall(vim.keymap.del, "n", "<leader>rt", { buffer = bufnr })
       if M.config.cases_keymap then
         pcall(vim.keymap.del, "n", M.config.cases_keymap, { buffer = bufnr })

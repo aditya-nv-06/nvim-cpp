@@ -8,7 +8,8 @@ local function template_lines(name)
   if name == "Built-in" then
     return {
       "#include <bits/stdc++.h>", "", "using namespace std;", "", "int main() {",
-      "    ios::sync_with_stdio(false);", "    cin.tie(nullptr);", "", "    return 0;", "}",
+      "    ios::sync_with_stdio(false);", "    cin.tie(nullptr);", "", "    return 0;", "}", "",
+      "/* nvim-cpp:input", " *", " * nvim-cpp:output", " *", " */",
     }
   end
   local configured = name == "Configured" and M.config.cpp_template_path or M.config.cpp_templates[name]
