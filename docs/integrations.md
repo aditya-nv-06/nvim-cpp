@@ -379,7 +379,8 @@ adapts those interfaces can provide its own picker and input prompt without a
 direct dependency from `nvim-cpp`.
 
 Run `:NvimCpp` or `<leader>rm` for the action dashboard. It opens a searchable
-Telescope picker with action details when `telescope.nvim` is installed; it
+Telescope picker with a reference preview showing each action's keymap,
+command, and behavior when `telescope.nvim` is installed; it
 falls back to `vim.ui.select` when Telescope is unavailable. To use Telescope
 for template and test-group selection prompts as well, install
 `telescope-ui-select.nvim` and load its extension after Telescope setup:

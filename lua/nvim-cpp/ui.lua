@@ -6,18 +6,56 @@ local function entries()
   local platforms = require("nvim-cpp.platforms")
   local test_groups = require("nvim-cpp.test_groups")
   return {
-    { title = "Run with fixture or terminal", details = "Compile and run using embedded input or input.txt. Opens a terminal when no fixture exists.", action = runner.run },
-    { title = "Run interactively", details = "Compile and open a terminal for live stdin and stdout. Press q to stop and close it.", action = runner.run_output },
-    { title = "Run sample tests", details = "Run the available input/output fixtures and compare expected output.", action = runner.test },
-    { title = "Manage sample groups", details = "Create, rename, or delete tests/<group> directories.", action = test_groups.manage },
-    { title = "Choose C++ template", details = "Choose the built-in, Codeforces, LeetCode, or a configured starter template.", action = templates.choose_template },
-    { title = "Create platform workspace", details = "Create a LeetCode or Codeforces workspace from a problem URL or ID.", action = platforms.workspace_prompt },
-    { title = "Import platform examples", details = "Import Codeforces sample tests or save LeetCode examples for a local harness.", action = platforms.import_samples },
-    { title = "Copy submission and open problem", details = "Copy the platform submission source to the clipboard and open its problem page.", action = platforms.copy_submission },
-    { title = "Open problem page", details = "Open the problem page associated with this workspace.", action = platforms.open_problem },
-    { title = "Stop program", details = "Stop a running program or sample test suite.", action = runner.stop },
-    { title = "Plugin help", details = "Open the nvim-cpp Neovim help page.", action = function() vim.cmd("help nvim-cpp") end },
+    { title = "Run with fixture or terminal", keymap = "<leader>rr (C++ buffer)", command = ":NvimCppRun", description = "Compile and run using embedded input or input.txt. Opens an interactive terminal when no fixture exists.", action = runner.run },
+    { title = "Run interactively", keymap = "<leader>ro (C++ buffer)", command = ":NvimCppRunOutput", description = "Compile and run in a terminal with live stdin and stdout. Press q in the terminal to stop and close it.", action = runner.run_output },
+    { title = "Run sample tests", keymap = "<leader>rt (C++ buffer)", command = ":NvimCppTest", description = "Run available input and expected-output fixtures, then show comparison results.", action = runner.test },
+    { title = "Manage sample groups", keymap = "<leader>rC (C++ buffer)", command = ":NvimCppCases", description = "Create, rename, or delete test groups under tests/<group>.", action = test_groups.manage },
+    { title = "Choose C++ template", keymap = "—", command = ":NvimCppTemplate", description = "Choose the built-in, Codeforces, LeetCode, or a configured starter template.", action = templates.choose_template },
+    { title = "Create platform workspace", keymap = "<leader>rp (C++ buffer)", command = ":NvimCppWorkspace {leetcode|codeforces} {URL or ID}", description = "Create and open a problem workspace. The picker asks for platform and problem URL or ID.", action = platforms.workspace_prompt },
+    { title = "Import platform examples", keymap = "<leader>ri (C++ buffer)", command = ":NvimCppImportSamples [URL]", description = "Import Codeforces samples as runnable test groups. LeetCode examples are saved to examples.txt for adapting to a local harness. Requires curl.", action = platforms.import_samples },
+    { title = "Copy submission and open problem", keymap = "<leader>rs (C++ buffer)", command = ":NvimCppSubmit", description = "Copy the current Codeforces source or LeetCode solution.hpp to the clipboard, then open its problem page.", action = platforms.copy_submission },
+    { title = "Open problem page", keymap = "—", command = ":NvimCppOpenProblem", description = "Open the current workspace's problem page in the system browser.", action = platforms.open_problem },
+    { title = "Stop program", keymap = "—", command = ":NvimCppStop", description = "Stop a running program or cancel the remaining sample tests.", action = runner.stop },
+    { title = "Plugin help", keymap = "—", command = ":NvimCppHelp", description = "Open the nvim-cpp Neovim help page.", action = function() vim.cmd("help nvim-cpp") end },
   }
+end
+
+local function wrap(text, width)
+  local lines = {}
+  for paragraph in text:gmatch("[^\n]+") do
+    local line = ""
+    for word in paragraph:gmatch("%S+") do
+      if line ~= "" and #line + #word + 1 > width then
+        lines[#lines + 1] = line
+        line = word
+      else
+        line = line == "" and word or (line .. " " .. word)
+      end
+    end
+    if line ~= "" then lines[#lines + 1] = line end
+  end
+  return lines
+end
+
+local function reference_lines(item)
+  local lines = {
+    "# " .. item.title,
+    "",
+    "## Keymap",
+    item.keymap or "—",
+    "",
+    "## Command",
+    item.command or "—",
+    "",
+    "## What it does",
+  }
+  vim.list_extend(lines, wrap(item.description or "", 56))
+  if item.note then
+    lines[#lines + 1] = ""
+    lines[#lines + 1] = "## Note"
+    vim.list_extend(lines, wrap(item.note, 56))
+  end
+  return lines
 end
 
 local function native_select(items)
@@ -53,9 +91,11 @@ local function telescope_select(items)
     }),
     sorter = conf.generic_sorter({}),
     previewer = previewers.new_buffer_previewer({
-      title = "Action details",
+      title = "Reference",
       define_preview = function(self, entry)
-        vim.api.nvim_buf_set_lines(self.state.bufnr, 0, -1, false, vim.split(entry.value.details, "\n", { plain = true }))
+        local bufnr = self.state.bufnr
+        vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, reference_lines(entry.value))
+        vim.bo[bufnr].filetype = "markdown"
       end,
     }),
     attach_mappings = function(prompt_bufnr)
