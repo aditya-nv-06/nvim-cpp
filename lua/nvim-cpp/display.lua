@@ -31,8 +31,18 @@ local function normalize(output)
 end
 
 function M.interactive(binary, cwd, on_exit)
-  vim.cmd("botright 12new")
-  vim.bo.bufhidden = "wipe"
+  vim.cmd("botright 15new")
+  local buf = vim.api.nvim_get_current_buf()
+  local win = vim.api.nvim_get_current_win()
+  vim.bo[buf].bufhidden = "hide"
+  vim.wo[win].number = false
+  vim.wo[win].relativenumber = false
+  vim.wo[win].signcolumn = "no"
+  vim.wo[win].winfixheight = true
+  local source_name = vim.fn.fnamemodify(vim.api.nvim_buf_get_name(0), ":t")
+  if source_name ~= "" then
+    pcall(vim.api.nvim_buf_set_name, buf, "C++ interactive: " .. source_name)
+  end
   local job = vim.fn.termopen({ binary }, {
     cwd = cwd,
     on_exit = function()
