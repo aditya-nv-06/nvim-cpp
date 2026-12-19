@@ -6,6 +6,7 @@ Lua module with no NvChad, lazy.nvim, or third-party Lua dependencies.
 
 See the [integration guide](docs/integrations.md) for detailed setup examples,
 fixture workflows, template selection, UI pickers, and statusline integration.
+It also covers Codeforces sample tests and LeetCode solution harnesses.
 
 ## Requirements
 
@@ -87,6 +88,10 @@ starts with `dsa` (case-insensitive). Mappings are buffer-local:
 | --- | --- |
 | `<leader>rr` / `:NvimCppRun` | Compile and run; use embedded or nearby input if present, otherwise open an interactive terminal |
 | `<leader>ro` / `:NvimCppRunOutput` | Compile and run interactively in a terminal, accepting input and showing output |
+| `<leader>rh` / `:NvimCppHelp` | Open the nvim-cpp help page |
+| `<leader>rp` / `:NvimCppWorkspace` | Create a LeetCode or Codeforces workspace |
+| `<leader>ri` / `:NvimCppImportSamples` | Import platform examples into the current workspace |
+| `<leader>rs` / `:NvimCppSubmit` | Copy submission source and open its problem page |
 | `<leader>rt` / `:NvimCppTest` | Run sample tests and compare output |
 | `<leader>rC` / `:NvimCppCases` | Create, rename, or delete `tests/<group>` sample groups |
 | `:NvimCppStop` | Stop a running input-based or interactive program |
@@ -177,6 +182,7 @@ complete directory tree and fixture contents.
 ```lua
 require("nvim-cpp").setup({
   dsa_directory_pattern = "^dsa", -- Lua pattern matched against directory names
+  workspace_root = nil, -- platform workspaces default to ./dsa when needed
   keymaps = true,
   cases_keymap = "<leader>rC",
   cpp_boilerplate = true,

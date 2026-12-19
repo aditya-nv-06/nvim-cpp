@@ -41,6 +41,21 @@ COMMANDS                                                        *nvim-cpp-comman
 
 :NvimCppTemplate        Choose a configured starter template for this buffer.
 
+:NvimCppRunOutput       Compile and run in an interactive terminal, accepting
+                        input and showing output.
+
+:NvimCppHelp            Open this help page.
+
+:NvimCppWorkspace       Create a platform workspace. Usage:
+                        :NvimCppWorkspace {leetcode|codeforces} {URL or ID}
+
+:NvimCppImportSamples   Download problem examples into the current workspace.
+
+:NvimCppSubmit          Copy the platform submission source and open the
+                        problem page. This does not submit automatically.
+
+:NvimCppOpenProblem     Open the current workspace's problem page.
+
 The shorter :CPRun, :CPTest, :CPStopwatch, :CPTimer, :CPResetTimer, and
 :CPStop names remain available as compatibility aliases.
 
@@ -64,7 +79,12 @@ DEFAULT MAPPINGS                                                *nvim-cpp-mappin
 These mappings are buffer-local and enabled only for qualifying C++ files.
 
 <leader>rr               Compile and run.
+<leader>ro               Run interactively in a terminal with live input/output.
 <leader>rt               Run sample tests.
+<leader>rh               Open this help page.
+<leader>rp               Create a platform problem workspace.
+<leader>ri               Import platform examples.
+<leader>rs               Copy submission source and open its problem page.
 <leader>rC               Manage sample test groups.
 <leader>cpw              Toggle the stopwatch.
 <leader>cpt              Start the countdown timer.
@@ -106,6 +126,7 @@ The defaults are equivalent to:
       dsa_directory_pattern = "^dsa",
       keymaps = true,
       cases_keymap = "<leader>rC",
+      workspace_root = nil,
       cpp_boilerplate = true,
       cpp_template_path = nil,
       cpp_templates = {},
@@ -127,6 +148,12 @@ keymaps                                                 *nvim-cpp-keymaps-option
 cases_keymap                                           *nvim-cpp-cases-keymap*
         Buffer-local mapping for :NvimCppCases. Set to false to disable this
         mapping. Default: <leader>rC.
+
+workspace_root                                         *nvim-cpp-workspace-root*
+        Root directory for :NvimCppWorkspace. By default, workspaces are
+        created under the current directory, or under ./dsa when the current
+        directory is outside a matching DSA folder. An explicit root must
+        match dsa_directory_pattern unless that option is false.
 
 cpp_boilerplate                                         *nvim-cpp-boilerplate*
         Insert a basic C++ main() template when creating a new .cpp file under

@@ -89,9 +89,15 @@ use another Lua pattern such as `"^practice"`.
 | Mapping | Command | Action |
 | --- | --- | --- |
 | `<leader>rr` | `:NvimCppRun` | Compile and run the current file |
+| `<leader>ro` | `:NvimCppRunOutput` | Run in an interactive terminal |
 | `<leader>rt` | `:NvimCppTest` | Run its sample tests |
+| `<leader>rh` | `:NvimCppHelp` | Open plugin help |
+| `<leader>rp` | `:NvimCppWorkspace` | Create a LeetCode or Codeforces workspace |
+| `<leader>ri` | `:NvimCppImportSamples` | Import platform examples |
+| `<leader>rs` | `:NvimCppSubmit` | Copy source and open the problem page |
 | `<leader>rC` | `:NvimCppCases` | Manage test groups beside the current source |
 | — | `:NvimCppStop` | Stop the active run or test suite |
+| — | `:NvimCppOpenProblem` | Open the current workspace's problem page |
 | — | `:NvimCppTemplate` | Choose a template for the current buffer |
 | `<leader>cpw` | `:NvimCppStopwatch` | Start or stop the stopwatch |
 | `<leader>cpt` | `:NvimCppTimer` | Start the countdown timer |
@@ -221,6 +227,89 @@ require("nvim-cpp").setup({
 Use `:NvimCppTemplate` to open the same picker in the current buffer. Set
 `cpp_boilerplate = false` to disable automatic insertion for new files; the
 manual template command remains available.
+
+## LeetCode and Codeforces workflows
+
+Keep platform work under a directory whose name starts with `dsa` so the
+default runner and mappings are enabled. For example:
+
+```text
+~/code/dsa/
+├── leetcode/
+│   └── two-sum.cpp
+└── codeforces/
+    └── 1845A.cpp
+```
+
+### Codeforces
+
+Codeforces C++ submissions normally have a `main()` that reads standard input,
+so they work directly with `nvim-cpp`. Put each problem's samples under its
+own `tests/` group and use `<leader>rt` to check them:
+
+```text
+codeforces/1845A/
+├── main.cpp
+└── tests/
+    └── sample1/
+        ├── input.txt
+        └── output.txt
+```
+
+Copy the sample input into `tests/sample1/input.txt` and its expected output
+into `tests/sample1/output.txt`. Add more sample groups as needed. Use
+`<leader>rr` to run against the root `input.txt`, or `<leader>ro` to run in an
+interactive terminal and type input directly. The sample groups are used by
+`<leader>rt`; `:NvimCppCases` can create and manage them.
+
+### LeetCode
+
+LeetCode's usual C++ submission is a `Solution` class without `main()`, so it
+cannot be compiled and run by this plugin as-is. Add a local `main()` harness
+that calls the method you are solving, then use the same input/output fixtures
+or test groups to check it. For each problem, adapt the harness to the method's
+argument and return types; there is no single harness format that fits every
+LeetCode problem. Keep the class and harness in one `.cpp` file while working,
+and submit only the required `Solution` class on LeetCode.
+
+For a workflow that keeps the submission class clean, put it in
+`solution.hpp` and make a `main.cpp` harness that includes it. Open `main.cpp`
+when running the plugin, since the runner compiles the current buffer's file.
+Store fixtures beside that harness in its `tests/` directory.
+
+### Create workspaces and import examples
+
+Use `:NvimCppWorkspace codeforces 1920A` or
+`:NvimCppWorkspace leetcode two-sum`. A full problem URL can be used instead
+of the ID or slug. The command creates a platform folder under the current
+working directory and opens its `main.cpp`. When the current directory is
+outside a matching DSA directory, the command places workspaces under a new
+`dsa/` directory so the default runner mappings apply. Set `workspace_root`
+to choose another root explicitly; that path must match your configured
+`dsa_directory_pattern` unless you set the pattern to `false`.
+
+Each workspace contains `.nvim-cpp.json` metadata. For Codeforces, run
+`:NvimCppImportSamples` from any file in the workspace to download public
+statement samples into `tests/sample1`, `tests/sample2`, and so on. The
+importer requires `curl`, matches each input with its expected output, and
+refuses to overwrite an existing sample group. You can also provide a problem
+URL to import samples from another Codeforces problem.
+
+For LeetCode, `:NvimCppImportSamples` downloads public example blocks to
+`examples.txt`. LeetCode examples use typed method arguments rather than a
+shared stdin format, so the file is a readable reference; adapt `main.cpp` to
+the particular method before using `:NvimCppTest`. The workspace includes a
+`solution.hpp` class and a compiling `main.cpp` harness stub.
+
+Use `:NvimCppOpenProblem` to open the workspace's problem page. Use
+`:NvimCppSubmit` to copy the current Codeforces source or the LeetCode
+`solution.hpp` to the clipboard and open that page. These helpers do not log in
+or submit code automatically. If Neovim has no clipboard provider, the source
+is copied to the unnamed register instead.
+
+Default mappings also include `<leader>rp` to create a workspace,
+`<leader>ri` to import examples, and `<leader>rs` to copy and open the
+submission source.
 
 ## Picker UI integrations
 

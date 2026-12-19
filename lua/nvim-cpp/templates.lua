@@ -5,11 +5,17 @@ function M.setup(config)
 end
 
 local function template_lines(name)
-  if name == "Built-in" then
+  if name == "Built-in" or name == "Codeforces" then
     return {
       "#include <bits/stdc++.h>", "", "using namespace std;", "", "int main() {",
       "    ios::sync_with_stdio(false);", "    cin.tie(nullptr);", "", "    return 0;", "}", "",
       "/* nvim-cpp:input", " *", " * nvim-cpp:output", " *", " */",
+    }
+  end
+  if name == "LeetCode Solution" then
+    return {
+      "#pragma once", "", "#include <bits/stdc++.h>", "using namespace std;", "", "class Solution {", "public:",
+      "    // Add the method required by the problem here.", "};",
     }
   end
   local configured = name == "Configured" and M.config.cpp_template_path or M.config.cpp_templates[name]
@@ -20,9 +26,13 @@ local function template_lines(name)
   return vim.fn.readfile(path)
 end
 
+function M.template_lines(name)
+  return template_lines(name)
+end
+
 function M.choose_template(bufnr)
   bufnr = bufnr or vim.api.nvim_get_current_buf()
-  local choices = { "Built-in" }
+  local choices = { "Built-in", "Codeforces", "LeetCode Solution" }
   if M.config.cpp_template_path then table.insert(choices, "Configured") end
   for name in pairs(M.config.cpp_templates or {}) do table.insert(choices, name) end
   table.sort(choices, function(a, b)

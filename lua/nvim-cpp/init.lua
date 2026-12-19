@@ -3,12 +3,14 @@ local timer = require("nvim-cpp.timer")
 local templates = require("nvim-cpp.templates")
 local test_groups = require("nvim-cpp.test_groups")
 local compiler = require("nvim-cpp.compiler")
+local platforms = require("nvim-cpp.platforms")
 local M = {}
 
 M.config = {
   dsa_directory_pattern = "^dsa",
   keymaps = true,
   cases_keymap = "<leader>rC",
+  workspace_root = nil,
   cpp_boilerplate = true,
   cpp_template_path = nil,
   cpp_templates = {},
@@ -28,12 +30,14 @@ M.run_output = runner.run_output
 M.test = runner.test
 M.stop = runner.stop
 M.choose_template = templates.choose_template
+M.help = function() vim.cmd("help nvim-cpp") end
 
 function M.setup(opts)
   M.config = vim.tbl_deep_extend("force", M.config, opts or {})
   compiler.setup(M.config)
   runner.setup(M.config)
   templates.setup(M.config)
+  platforms.setup(M.config)
 
   local commands = {
     { "NvimCppRun", M.run, "Compile and run the current C++ file" },
@@ -45,6 +49,11 @@ function M.setup(opts)
     { "NvimCppStop", M.stop, "Stop the running C++ program" },
     { "NvimCppCases", test_groups.manage, "Create, rename, or delete sample test groups" },
     { "NvimCppTemplate", M.choose_template, "Choose a C++ starter template" },
+    { "NvimCppHelp", M.help, "Open nvim-cpp help" },
+    { "NvimCppWorkspace", platforms.workspace, "Create a LeetCode or Codeforces workspace", "+" },
+    { "NvimCppImportSamples", platforms.import_samples, "Import examples for the current platform problem", "?" },
+    { "NvimCppSubmit", platforms.copy_submission, "Copy submission source and open its problem page" },
+    { "NvimCppOpenProblem", platforms.open_problem, "Open the current problem page" },
     { "CPRun", M.run, "Compile and run the current C++ file" },
     { "CPTest", M.test, "Run sample tests for the current C++ file" },
     { "CPStopwatch", M.stopwatch, "Start or stop the C++ practice stopwatch" },
@@ -55,7 +64,7 @@ function M.setup(opts)
   local existing_commands = vim.api.nvim_get_commands({})
   for _, command in ipairs(commands) do
     if not existing_commands[command[1]] then
-      vim.api.nvim_create_user_command(command[1], command[2], { desc = command[3] })
+      vim.api.nvim_create_user_command(command[1], command[2], { desc = command[3], nargs = command[4] })
     end
   end
 
@@ -70,6 +79,10 @@ function M.setup(opts)
     if enabled and M.config.keymaps then
       vim.keymap.set("n", "<leader>rr", M.run, { buffer = bufnr, desc = "Run C++ with input file or interactively" })
       vim.keymap.set("n", "<leader>ro", M.run_output, { buffer = bufnr, desc = "Run C++ interactively in a terminal" })
+      vim.keymap.set("n", "<leader>rh", M.help, { buffer = bufnr, desc = "Open nvim-cpp help" })
+      vim.keymap.set("n", "<leader>ri", platforms.import_samples, { buffer = bufnr, desc = "Import platform sample tests" })
+      vim.keymap.set("n", "<leader>rs", platforms.copy_submission, { buffer = bufnr, desc = "Copy platform submission" })
+      vim.keymap.set("n", "<leader>rp", platforms.workspace_prompt, { buffer = bufnr, desc = "Create a platform problem workspace" })
       vim.keymap.set("n", "<leader>rt", M.test, { buffer = bufnr, desc = "Run C++ sample test" })
       if M.config.cases_keymap then
         vim.keymap.set("n", M.config.cases_keymap, test_groups.manage, { buffer = bufnr, desc = "Manage C++ sample tests" })
@@ -80,6 +93,10 @@ function M.setup(opts)
     else
       pcall(vim.keymap.del, "n", "<leader>rr", { buffer = bufnr })
       pcall(vim.keymap.del, "n", "<leader>ro", { buffer = bufnr })
+      pcall(vim.keymap.del, "n", "<leader>rh", { buffer = bufnr })
+      pcall(vim.keymap.del, "n", "<leader>ri", { buffer = bufnr })
+      pcall(vim.keymap.del, "n", "<leader>rs", { buffer = bufnr })
+      pcall(vim.keymap.del, "n", "<leader>rp", { buffer = bufnr })
       pcall(vim.keymap.del, "n", "<leader>rt", { buffer = bufnr })
       if M.config.cases_keymap then
         pcall(vim.keymap.del, "n", M.config.cases_keymap, { buffer = bufnr })
