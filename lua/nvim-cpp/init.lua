@@ -70,6 +70,12 @@ function M.setup(opts)
     end
   end
 
+  if M.config.keymaps then
+    vim.keymap.set("n", "<leader>rm", ui.open, { desc = "Open nvim-cpp action dashboard" })
+  else
+    pcall(vim.keymap.del, "n", "<leader>rm")
+  end
+
   local group = vim.api.nvim_create_augroup("NvimCpp", { clear = true })
   local function update_buffer_maps(event)
     local bufnr = event and event.buf or vim.api.nvim_get_current_buf()
@@ -85,7 +91,6 @@ function M.setup(opts)
       vim.keymap.set("n", "<leader>ri", platforms.import_samples, { buffer = bufnr, desc = "Import platform sample tests" })
       vim.keymap.set("n", "<leader>rs", platforms.copy_submission, { buffer = bufnr, desc = "Copy platform submission" })
       vim.keymap.set("n", "<leader>rp", platforms.workspace_prompt, { buffer = bufnr, desc = "Create a platform problem workspace" })
-      vim.keymap.set("n", "<leader>rm", ui.open, { buffer = bufnr, desc = "Open nvim-cpp action dashboard" })
       vim.keymap.set("n", "<leader>rt", M.test, { buffer = bufnr, desc = "Run C++ sample test" })
       if M.config.cases_keymap then
         vim.keymap.set("n", M.config.cases_keymap, test_groups.manage, { buffer = bufnr, desc = "Manage C++ sample tests" })
@@ -100,7 +105,6 @@ function M.setup(opts)
       pcall(vim.keymap.del, "n", "<leader>ri", { buffer = bufnr })
       pcall(vim.keymap.del, "n", "<leader>rs", { buffer = bufnr })
       pcall(vim.keymap.del, "n", "<leader>rp", { buffer = bufnr })
-      pcall(vim.keymap.del, "n", "<leader>rm", { buffer = bufnr })
       pcall(vim.keymap.del, "n", "<leader>rt", { buffer = bufnr })
       if M.config.cases_keymap then
         pcall(vim.keymap.del, "n", M.config.cases_keymap, { buffer = bufnr })

@@ -79,7 +79,8 @@ require("nvim-cpp").statusline()                       *nvim-cpp.statusline()*
 ==============================================================================
 DEFAULT MAPPINGS                                                *nvim-cpp-mappings*
 
-These mappings are buffer-local and enabled only for qualifying C++ files.
+Runner mappings are buffer-local and enabled only for qualifying C++ files.
+The dashboard mapping is global when keymaps are enabled.
 
 <leader>rr               Compile and run.
 <leader>ro               Run interactively in a terminal with live input/output.

@@ -21,12 +21,18 @@ local function entries()
 end
 
 local function native_select(items)
-  vim.ui.select(items, {
+  local ok, err = pcall(vim.ui.select, items, {
     prompt = "nvim-cpp actions:",
     format_item = function(item) return item.title end,
   }, function(item)
     if item then item.action() end
   end)
+  if not ok then
+    local labels = { "nvim-cpp actions:" }
+    for index, item in ipairs(items) do labels[#labels + 1] = string.format("%d. %s", index, item.title) end
+    local choice = vim.fn.inputlist(labels)
+    if choice > 0 and items[choice] then items[choice].action() end
+  end
 end
 
 local function telescope_select(items)
@@ -67,8 +73,12 @@ end
 
 function M.open()
   local items = entries()
-  local ok = pcall(telescope_select, items)
-  if not ok then native_select(items) end
+  local ok, err = pcall(telescope_select, items)
+  if ok then return end
+  if package.loaded["telescope"] or package.loaded["telescope.pickers"] then
+    vim.notify("Telescope dashboard failed: " .. tostring(err), vim.log.levels.WARN, { title = "nvim-cpp" })
+  end
+  native_select(items)
 end
 
 return M

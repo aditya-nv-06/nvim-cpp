@@ -104,7 +104,8 @@ use another Lua pattern such as `"^practice"`.
 | `<leader>cpt` | `:NvimCppTimer` | Start the countdown timer |
 | `<leader>cpr` | `:NvimCppResetTimer` | Reset it to its original duration |
 
-All mappings are buffer-local. Set `keymaps = false` to disable them, or set
+Runner mappings are buffer-local; `<leader>rm` is global when keymaps are
+enabled. Set `keymaps = false` to disable them, or set
 `cases_keymap` to a different key (for example, `"<leader>ct"`) or `false` to
 disable only the test-group mapping. The commands remain available when
 mappings are disabled. The older `:CPRun`, `:CPTest`, `:CPStop`, `:CPStopwatch`,

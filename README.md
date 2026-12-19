@@ -82,7 +82,8 @@ spec and call `setup()` from its config hook.
 ## Features
 
 The defaults enable the runner only for C++ files under a directory whose name
-starts with `dsa` (case-insensitive). Mappings are buffer-local:
+starts with `dsa` (case-insensitive). Runner mappings are buffer-local; the
+dashboard mapping is global when `keymaps = true`:
 
 | Mapping / command | Action |
 | --- | --- |
