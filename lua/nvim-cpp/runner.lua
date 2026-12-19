@@ -102,16 +102,16 @@ local function execute_test(binary, cwd, input, callback)
   end
 end
 
-function M.stop()
+function M.stop(silent)
   if active_process then
     if active_is_test then stop_requested = true end
     active_process:kill(15)
-    vim.notify("Stopped the running C++ program", vim.log.levels.INFO, { title = "C++ practice" })
+    if not silent then vim.notify("Stopped the running C++ program", vim.log.levels.INFO, { title = "C++ practice" }) end
   elseif active_terminal then
     vim.fn.jobstop(active_terminal)
-    vim.notify("Stopped the running C++ program", vim.log.levels.INFO, { title = "C++ practice" })
+    if not silent then vim.notify("Stopped the running C++ program", vim.log.levels.INFO, { title = "C++ practice" }) end
   else
-    vim.notify("No C++ program is running", vim.log.levels.INFO, { title = "C++ practice" })
+    if not silent then vim.notify("No C++ program is running", vim.log.levels.INFO, { title = "C++ practice" }) end
   end
 end
 function M.run()

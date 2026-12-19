@@ -6,12 +6,16 @@ local compiler = require("nvim-cpp.compiler")
 local platforms = require("nvim-cpp.platforms")
 local ui = require("nvim-cpp.ui")
 local M = {}
+local owned_commands = {}
+local init_source = debug.getinfo(1, "S").source:gsub("^@", "")
+local plugin_root = vim.fn.fnamemodify(init_source, ":p:h:h:h")
 
 M.config = {
   dsa_directory_pattern = "^dsa",
   keymaps = true,
   cases_keymap = "<leader>rC",
   workspace_root = nil,
+  dev_mode = false,
   cpp_boilerplate = true,
   cpp_template_path = nil,
   cpp_templates = {},
@@ -32,6 +36,23 @@ M.test = runner.test
 M.stop = runner.stop
 M.choose_template = templates.choose_template
 M.help = function() vim.cmd("help nvim-cpp") end
+
+function M.reload()
+  local config = vim.deepcopy(M.config)
+  pcall(runner.stop, true)
+  for _, name in ipairs(owned_commands) do
+    pcall(vim.api.nvim_del_user_command, name)
+  end
+  owned_commands = {}
+  pcall(vim.api.nvim_del_augroup_by_name, "NvimCpp")
+  for name in pairs(package.loaded) do
+    if name:match("^nvim%-cpp%.") then package.loaded[name] = nil end
+  end
+  package.loaded["nvim-cpp"] = nil
+  local reloaded = require("nvim-cpp")
+  reloaded.setup(config)
+  vim.notify("Reloaded nvim-cpp from " .. plugin_root, vim.log.levels.INFO, { title = "nvim-cpp" })
+end
 
 function M.setup(opts)
   M.config = vim.tbl_deep_extend("force", M.config, opts or {})
@@ -56,6 +77,7 @@ function M.setup(opts)
     { "NvimCppSubmit", platforms.copy_submission, "Copy submission source and open its problem page" },
     { "NvimCppOpenProblem", platforms.open_problem, "Open the current problem page" },
     { "NvimCpp", ui.open, "Open the nvim-cpp action dashboard" },
+    { "NvimCppReload", M.reload, "Reload nvim-cpp Lua modules" },
     { "CPRun", M.run, "Compile and run the current C++ file" },
     { "CPTest", M.test, "Run sample tests for the current C++ file" },
     { "CPStopwatch", M.stopwatch, "Start or stop the C++ practice stopwatch" },
@@ -67,6 +89,7 @@ function M.setup(opts)
   for _, command in ipairs(commands) do
     if not existing_commands[command[1]] then
       vim.api.nvim_create_user_command(command[1], command[2], { desc = command[3], nargs = command[4] })
+      owned_commands[#owned_commands + 1] = command[1]
     end
   end
 
@@ -121,7 +144,22 @@ function M.setup(opts)
     pattern = "*.cpp",
     callback = templates.on_new_file,
   })
-  update_buffer_maps()
+  for _, bufnr in ipairs(vim.api.nvim_list_bufs()) do
+    if vim.api.nvim_buf_is_loaded(bufnr) then update_buffer_maps({ buf = bufnr }) end
+  end
+
+  if M.config.dev_mode then
+    vim.api.nvim_create_autocmd("BufWritePost", {
+      group = group,
+      callback = function(event)
+        local file = vim.fn.fnamemodify(event.file, ":p")
+        local module_dir = plugin_root .. "/lua/nvim-cpp/"
+        if file:sub(1, #module_dir) == module_dir and file:match("%.lua$") then
+          vim.schedule(M.reload)
+        end
+      end,
+    })
+  end
 end
 
 return M

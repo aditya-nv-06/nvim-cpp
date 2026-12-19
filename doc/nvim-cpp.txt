@@ -59,6 +59,8 @@ COMMANDS                                                        *nvim-cpp-comman
 :NvimCpp                Open the action dashboard. Uses Telescope when it is
                         installed, otherwise uses vim.ui.select.
 
+:NvimCppReload          Reload the plugin after local Lua changes.
+
 The shorter :CPRun, :CPTest, :CPStopwatch, :CPTimer, :CPResetTimer, and
 :CPStop names remain available as compatibility aliases.
 
@@ -159,6 +161,10 @@ workspace_root                                         *nvim-cpp-workspace-root*
         created under the current directory, or under ./dsa when the current
         directory is outside a matching DSA folder. An explicit root must
         match dsa_directory_pattern unless that option is false.
+
+dev_mode                                               *nvim-cpp-dev-mode*
+        Automatically reload the plugin after saving a Lua module from this
+        checkout. Reloading stops an active program. Default: false.
 
 cpp_boilerplate                                         *nvim-cpp-boilerplate*
         Insert a basic C++ main() template when creating a new .cpp file under

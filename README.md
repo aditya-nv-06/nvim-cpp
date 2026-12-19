@@ -94,6 +94,7 @@ dashboard mapping is global when `keymaps = true`:
 | `<leader>ri` / `:NvimCppImportSamples` | Import platform examples into the current workspace |
 | `<leader>rs` / `:NvimCppSubmit` | Copy submission source and open its problem page |
 | `<leader>rm` / `:NvimCpp` | Open the action dashboard (Telescope when installed) |
+| `:NvimCppReload` | Reload plugin Lua modules after local changes |
 | `<leader>rt` / `:NvimCppTest` | Run sample tests and compare output |
 | `<leader>rC` / `:NvimCppCases` | Create, rename, or delete `tests/<group>` sample groups |
 | `:NvimCppStop` | Stop a running input-based or interactive program |
@@ -185,6 +186,7 @@ complete directory tree and fixture contents.
 require("nvim-cpp").setup({
   dsa_directory_pattern = "^dsa", -- Lua pattern matched against directory names
   workspace_root = nil, -- platform workspaces default to ./dsa when needed
+  dev_mode = false, -- reload local Lua modules after saving them
   keymaps = true,
   cases_keymap = "<leader>rC",
   cpp_boilerplate = true,

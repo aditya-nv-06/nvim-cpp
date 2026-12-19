@@ -11,6 +11,32 @@ directory has been added to `'runtimepath'`. Setup registers commands and
 autocommands, applies buffer-local mappings, and installs the new-file template
 handler.
 
+### Develop from a local checkout
+
+Lazy.nvim must load the checkout you are editing; `:Lazy sync` does not copy
+files from a different directory into the running plugin. Point the plugin
+spec at this repository and enable `dev_mode` to reload plugin Lua modules
+after you save them:
+
+```lua
+{
+  dir = "~/nvim-cpp",
+  name = "nvim-cpp",
+  opts = { dev_mode = true },
+  config = function(_, opts)
+    require("nvim-cpp").setup(opts)
+  end,
+}
+```
+
+Replace `~/nvim-cpp` with the path to your clone. Lazy.nvim's `dir` option
+loads the local plugin directory directly; its `dev.path` and `dev = true`
+settings are alternatives when you keep local plugin projects under a shared
+development directory. Saving a file under `lua/nvim-cpp/` triggers a module
+reload. `:NvimCppReload` reloads manually. An active program is stopped during
+reload so it is not left running without a stop handle. `dev_mode` defaults to
+false, so normal installs do not watch files.
+
 ### lazy.nvim
 
 Use `BufNewFile` as a load event so the template handler is installed when a
