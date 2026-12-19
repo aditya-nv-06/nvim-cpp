@@ -43,6 +43,15 @@ function M.interactive(binary, cwd, on_exit)
   if source_name ~= "" then
     pcall(vim.api.nvim_buf_set_name, buf, "C++ interactive: " .. source_name)
   end
+  vim.keymap.set({ "n", "t" }, "q", function()
+    if vim.api.nvim_buf_is_valid(buf) then
+      local terminal_job = vim.b[buf].terminal_job_id
+      if terminal_job and vim.fn.jobwait({ terminal_job }, 0)[1] == -1 then
+        vim.fn.jobstop(terminal_job)
+      end
+      pcall(vim.api.nvim_buf_delete, buf, { force = true })
+    end
+  end, { buffer = buf, silent = true, desc = "Stop and close C++ terminal" })
   local job = vim.fn.termopen({ binary }, {
     cwd = cwd,
     on_exit = function()
