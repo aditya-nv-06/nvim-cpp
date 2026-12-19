@@ -37,7 +37,7 @@ function M.setup(opts)
 
   local commands = {
     { "NvimCppRun", M.run, "Compile and run the current C++ file" },
-    { "NvimCppRunOutput", M.run_output, "Compile and run with empty input, showing program output" },
+    { "NvimCppRunOutput", M.run_output, "Compile and run interactively in a terminal" },
     { "NvimCppTest", M.test, "Run sample tests for the current C++ file" },
     { "NvimCppStopwatch", M.stopwatch, "Start or stop the C++ practice stopwatch" },
     { "NvimCppTimer", M.timer, "Start a C++ practice countdown timer" },
@@ -69,7 +69,7 @@ function M.setup(opts)
     local enabled = vim.bo[bufnr].filetype == "cpp" and path ~= "" and runner.in_dsa_folder(path)
     if enabled and M.config.keymaps then
       vim.keymap.set("n", "<leader>rr", M.run, { buffer = bufnr, desc = "Run C++ with input file or interactively" })
-      vim.keymap.set("n", "<leader>ro", M.run_output, { buffer = bufnr, desc = "Run C++ with empty input and show output" })
+      vim.keymap.set("n", "<leader>ro", M.run_output, { buffer = bufnr, desc = "Run C++ interactively in a terminal" })
       vim.keymap.set("n", "<leader>rt", M.test, { buffer = bufnr, desc = "Run C++ sample test" })
       if M.config.cases_keymap then
         vim.keymap.set("n", M.config.cases_keymap, test_groups.manage, { buffer = bufnr, desc = "Manage C++ sample tests" })

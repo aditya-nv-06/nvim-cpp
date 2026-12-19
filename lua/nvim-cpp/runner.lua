@@ -147,8 +147,7 @@ function M.run()
   end)
 end
 
--- Compile and run with empty stdin, always showing captured stdout and stderr.
--- This is useful for programs that do not use the sample input/output fixture.
+-- Compile and run in a terminal, accepting live stdin and showing output there.
 function M.run_output()
   if active_process or active_terminal then
     vim.notify("A C++ program is already running; stop it before starting another", vim.log.levels.WARN, { title = "C++ practice" })
@@ -158,11 +157,9 @@ function M.run_output()
   local source = source_path()
   if not source then return end
 
-  local cwd = vim.fn.fnamemodify(source, ":h")
-  compiler.build(source, function(binary, build_cwd)
-    run_with_input(binary, build_cwd or cwd, "", function(result)
-      display.output(result.stdout, result.stderr, result.code, result.timed_out)
-    end)
+  compiler.build(source, function(binary, cwd)
+    local job = display.interactive(binary, cwd, function() active_terminal = nil end)
+    active_terminal = job
   end)
 end
 
